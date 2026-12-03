@@ -1,0 +1,47 @@
+name: Verify AP mathematics and native rendering
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verify-ap.yml'
+      - 'rtdt_*.js'
+      - 'raytracer-core.js'
+      - 'cli.js'
+      - 'package.json'
+      - 'tests/ap-*.test.js'
+
+permissions:
+  contents: read
+
+jobs:
+  ap-contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['10.24.1', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --check rtdt_ap_math.js && node --check rtdt_aetherore.js
+      - run: npm run test:ap
+
+  cli-and-throughput:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: node tests/ap-cli.test.js
+      - run: node rtdt_ap_benchmark_node.js > ap-benchmark.json
+      - run: cat ap-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ap-node-throughput
+          path: ap-benchmark.json
