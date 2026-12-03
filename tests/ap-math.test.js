@@ -60,3 +60,50 @@ assert.throws(function () { physics.evaluate(model,0,{}, {ap:ap}); },/binary64/)
 model.objects[0].motion.position[0]='1e-400';
 assert.throws(function () { physics.evaluate(model,0,{}, {ap:ap}); },/binary64/);
 console.log('AP operators, rounding, precision and native boundary passed');
+
+/* Automatic promotion, re-used AP rvalues and delayed keyframe conversion. */
+assert.strictEqual(physics.evaluate_expression('x-100000000000000000000',vars),'0.25');
+assert.strictEqual(physics.evaluate_expression('x+1',{x:physics.evaluate_expression('x-100000000000000000000',vars)}),'1.25');
+assert.strictEqual(physics.evaluate_expression('x+1',{x:0.25},{ap:forbidden}),1.25);
+assert.strictEqual(physics.evaluate_expression('1/3',{}, {precision:'decimal'}).length,126);
+var interpolation={version:1,precision:'decimal',places:40,objects:[{
+    id:'0',motion:{position:[
+        {time:0,value:['100000000000000000000.25',0,0]},
+        {time:1,value:['-100000000000000000000.75',0,0]}
+    ]}
+}]};
+assert.strictEqual(physics.evaluate(interpolation,0.5)['0'].position[0],-0.25);
+
+/* Exercise the real renderer in one process with AP loaded but disabled on native paths. */
+var fs=require('fs'),path=require('path'),vm=require('vm');
+var sandbox={console:{log:function(){},time:function(){},timeEnd:function(){}},
+    prepCanvas:function(){},renderImage:function(){}};
+vm.createContext(sandbox);
+var scripts=['rtdt_math.js','rtdt_core.js','rtdt_matrix-transform.js','rtdt_matrix.js',
+    'rtdt_ray.js','rtdt_light.js','rtdt_material.js','rtdt_world.js','rtdt_shade.js',
+    'rtdt_p+e.js','rtdt_pattern.js','rtdt_colour.js','rtdt_examples.js',
+    'raytracer-core.js','rtdt_render_core.js','rtdt_ap_math.js','rtdt_aetherore.js','rtdt_job.js'];
+scripts.forEach(function(name) {
+
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name),'utf8'),sandbox,{filename:name});
+});
+function render_pose(model,options) {
+
+    sandbox.model=model;
+    sandbox.options=options;
+    return vm.runInContext('(function(){initRaytracer(16,16);scene1();'+
+        'var animator=rtdt_aetherore.create_animator(model,rtdt_job.animation_bindings(RtDtState.scene),options);'+
+        'var matrices=animator.at(0);'+
+        'var pixels=rtdt_job.render_still({sceneState:RtDtState.scene,width:16,height:16,quality:1});'+
+        'if (!matrices["0"].every(function(row){return row.every(Number.isFinite);})) throw new Error("Non-native matrix");'+
+        'if (!pixels.every(function(p){return [p.r,p.g,p.b].every(Number.isFinite);})) throw new Error("Non-native RGB");'+
+        'return JSON.stringify({matrices:matrices,pixels:pixels});})()',sandbox);
+}
+var nativePose={version:1,objects:[{id:'0',motion:{position:[0.25,0,0]}}]};
+var decimalPose={version:1,places:40,parameters:vars,
+    objects:[{id:'0',motion:{position:['x-100000000000000000000',0,0]}}]};
+var baseline=render_pose(nativePose,{ap:forbidden});
+assert.strictEqual(render_pose(decimalPose),baseline);
+sandbox.rtdt_ap_math.configure({places:4,rounding:'round-down'});
+assert.strictEqual(render_pose(nativePose,{ap:forbidden}),baseline);
+console.log('AP automatic dispatch, interpolation and in-process native render parity passed');
