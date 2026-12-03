@@ -27,4 +27,40 @@ scene.objects[0].position=[offset,'0','0'];
 assert.deepStrictEqual(payload(renderer.render(scene)),pixels);
 scene.objects[0].type='mesh';
 assert.throws(function () { renderer.render(scene); },/Unsupported AP primitive/);
-console.log('AP geometry, 82-bit output, large-coordinate invariance and feature rejection passed');
+/* Force the actual automatic fallback, with BigInt absent, in a
+ * browser-like context. Also exercise the explicit portable override.
+ */
+var fs=require('fs'),vm=require('vm'),path=require('path');
+var context=vm.createContext({BigInt:undefined,Uint8Array:Uint8Array});
+['rtdt_ap_math.js','rtdt_ap_render.js'].forEach(function (name) {
+
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name),'utf8'),context);
+});
+var fallback=context.rtdt_ap_render;
+function compare_backends(model) {
+
+    var expected=Array.from(renderer.render(model).bytes);
+    assert.deepStrictEqual(Array.from(renderer.render(model,{portable:true}).bytes),expected);
+    assert.deepStrictEqual(Array.from(fallback.render(model).bytes),expected);
+}
+var sample=JSON.parse(fs.readFileSync(path.join(__dirname,'../samples/ap-scientific.scene'),'utf8'));
+sample.render.width=3;
+sample.render.height=3;
+sample.places=20;
+compare_backends(sample);
+scene.objects[0].type='sphere';
+scene.render.width=1;
+scene.render.height=1;
+compare_backends(scene);
+sample.places=124;
+sample.render.width=1;
+sample.render.height=1;
+sample.render.channelBits={r:128,g:128,b:128};
+compare_backends(sample);
+sample.objects=[];
+sample.background=['1','0.5','0'];
+sample.render.channelBits={r:24,g:24,b:34};
+assert.deepStrictEqual(payload(fallback.render(sample)),[255,255,255,128,0,0,0,0,0,0,0]);
+sample.places=10;
+assert.throws(function () { fallback.render(sample); },/at least 11/);
+console.log('AP geometry, channel packing, large-coordinate invariance and automatic portable fallback passed');
