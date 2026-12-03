@@ -1,7 +1,7 @@
 /* RtDt AP decimal mathematics. Ported from inventordave2/APLIB:
  * aplib.c column arithmetic, native.c Newton SQRT and fractional-root LOG.
  * Node 10, no dependencies, decimal-string operands and results.
- * ADD/SUB/MUL exact; DIV/SQRT/LOG round half away from zero to decimal places.
+ * ADD/SUB/MUL exact; DIV/SQRT/LOG use configurable rounding at the requested decimal places.
  */
 var rtdt_ap_math = (function () {
 
@@ -11,6 +11,8 @@ var rtdt_ap_math = (function () {
     var DEFAULT_MAX_PRECISION = 10000;
     var defaultPlaces = DEFAULT_PRECISION;
     var maxPlaces = DEFAULT_MAX_PRECISION;
+    var DEFAULT_ROUNDING = 'truncate';
+    var roundingMode = DEFAULT_ROUNDING;
 
     function validate_precision(places, limit) {
 
@@ -32,6 +34,10 @@ var rtdt_ap_math = (function () {
         validate_precision(limit,Number.MAX_SAFE_INTEGER-30);
         var places = options.places === undefined ? defaultPlaces : options.places;
         validate_precision(places,limit);
+        var rounding = options.rounding === undefined ? roundingMode : options.rounding;
+        if (rounding !== 'truncate' && rounding !== 'half-away-from-zero')
+            throw new RangeError('Unknown AP rounding mode: '+rounding);
+        roundingMode = rounding;
         maxPlaces = limit;
         defaultPlaces = places;
         return get_config();
@@ -39,7 +45,7 @@ var rtdt_ap_math = (function () {
 
     function get_config() {
 
-        return {places:defaultPlaces,maxPlaces:maxPlaces};
+        return {places:defaultPlaces,maxPlaces:maxPlaces,rounding:roundingMode};
     }
 
     function trim(s) {
@@ -185,7 +191,7 @@ var rtdt_ap_math = (function () {
         return {quotient:trim(quotient),remainder:remainder};
     }
 
-    function div(a,b,places) {
+    function div(a,b,places,rounding) {
 
         if (!b.sign) throw new RangeError('Division by zero');
         if (!a.sign) return make(0,'0',0);
@@ -193,16 +199,16 @@ var rtdt_ap_math = (function () {
         if (shift>=0) top+=new Array(shift+1).join('0');
         else bottom+=new Array(-shift+1).join('0');
         var result=divd(top,bottom);
-        if (cmpd(muld(result.remainder,'2'),bottom)>=0) result.quotient=addd(result.quotient,'1');
+        if (rounding !== 'truncate' && cmpd(muld(result.remainder,'2'),bottom)>=0) result.quotient=addd(result.quotient,'1');
         return make(a.sign*b.sign,result.quotient,places);
     }
 
-    function round(a,p) {
+    function round(a,p,rounding) {
 
-        return div(a,parse('1'),p);
+        return div(a,parse('1'),p,rounding);
     }
 
-    function sqrt(a,places) {
+    function sqrt(a,places,rounding) {
 
         if (a.sign<0) throw new RangeError('Negative square root');
         if (!a.sign) return a;
@@ -236,6 +242,7 @@ var rtdt_ap_math = (function () {
          * 4*a >= (2*root+1)^2 * 10^(-2*places).
          * This avoids double rounding even arbitrarily close to a tie.
          */
+        if (rounding === 'truncate') return make(1,root,places);
         var midpoint=addd(muld(root,'2'),'1');
         var threshold=make(1,muld(midpoint,midpoint),2*places);
         if (cmp(mul(a,make(1,'4',0)),threshold)>=0)
@@ -243,7 +250,7 @@ var rtdt_ap_math = (function () {
         return make(1,root,places);
     }
 
-    function logarithm(x,base,places) {
+    function logarithm(x,base,places,rounding) {
 
         if (x.sign<=0) throw new RangeError('LOG requires positive operand');
         var work=places+18,one=parse('1'),b=parse(String(base)),whole=0,target=x;
@@ -277,20 +284,21 @@ var rtdt_ap_math = (function () {
             if (cmp(product,target)===0) break;
         }
         if (complement) fraction=add(one,neg(fraction));
-        return round(add(parse(String(whole)),fraction),places);
+        return round(add(parse(String(whole)),fraction),places,rounding);
     }
 
     return {
         DEFAULT_PRECISION:DEFAULT_PRECISION,
+        DEFAULT_ROUNDING:DEFAULT_ROUNDING,
         configure:configure,
         get_config:get_config,
         ADD:function(a,b){return format(add(parse(a),parse(b)));},
         SUB:function(a,b){return format(add(parse(a),neg(parse(b))));},
         MUL:function(a,b){return format(mul(parse(a),parse(b)));},
-        DIV:function(a,b,p){return format(div(parse(a),parse(b),precision(p)));},
-        SQRT:function(a,p){return format(sqrt(parse(a),precision(p)));},
-        LOG10:function(a,p){return format(logarithm(parse(a),10,precision(p)));},
-        LOG2:function(a,p){return format(logarithm(parse(a),2,precision(p)));}
+        DIV:function(a,b,p){return format(div(parse(a),parse(b),precision(p),roundingMode));},
+        SQRT:function(a,p){return format(sqrt(parse(a),precision(p),roundingMode));},
+        LOG10:function(a,p){return format(logarithm(parse(a),10,precision(p),roundingMode));},
+        LOG2:function(a,p){return format(logarithm(parse(a),2,precision(p),roundingMode));}
     };
 }());
 
