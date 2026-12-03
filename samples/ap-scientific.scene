@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "precision": "decimal",
+  "places": 124,
+  "render": {
+    "width": 16,
+    "height": 16,
+    "channelBits": {
+      "r": 24,
+      "g": 24,
+      "b": 34
+    }
+  },
+  "camera": {
+    "from": [
+      "0",
+      "0",
+      "-5"
+    ],
+    "to": [
+      "0",
+      "0",
+      "0"
+    ],
+    "halfView": "0.5"
+  },
+  "light": {
+    "position": [
+      "-3",
+      "3",
+      "-5"
+    ]
+  },
+  "background": [
+    "0.02",
+    "0.03",
+    "0.05"
+  ],
+  "objects": [
+    {
+      "type": "sphere",
+      "position": [
+        "0",
+        "0",
+        "0"
+      ],
+      "color": [
+        "0.6",
+        "0.3",
+        "0.9"
+      ],
+      "material": {
+        "ambient": "0.1",
+        "diffuse": "0.8",
+        "specular": "0.1",
+        "shininess": 32
+      }
+    }
+  ]
+}

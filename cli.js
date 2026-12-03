@@ -155,6 +155,7 @@ USAGE:
 
 OPTIONS:
   --scene NAME        Built-in scene name (default: scene1)
+  --ap-scene FILE OUT  Render decimal AP scene to packed .rgbap output
   --scene-file FILE   JSON/YAML v1 .scene/.scene.yaml file and assets
   --job FILE          Execute a validated .rdt v1 pack manifest
   --lint-pack FILE   Validate a .rdt pack and all referenced files without rendering
@@ -636,6 +637,18 @@ async function main() {
 
 	try {
 
+        if (process.argv[2] === '--ap-scene') {
+
+            if (process.argv.length !== 5)
+                throw new Error('Usage: node cli.js --ap-scene <scene> <output.rgbap>');
+            var apModel = rtdt_scene_format.parse(fs.readFileSync(process.argv[3],'utf8'));
+            var apResult = require('./rtdt_ap_render').render(apModel);
+            var apOutput = path.resolve(process.argv[4]);
+            if (!/\.rgbap$/i.test(apOutput)) throw new Error('AP output requires .rgbap extension');
+            fs.mkdirSync(path.dirname(apOutput),{recursive:true});
+            fs.writeFileSync(apOutput,apResult.bytes);
+            return;
+        }
         if (process.argv[2] === '--lint-pack') {
 
             if (process.argv.length !== 4)

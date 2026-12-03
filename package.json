@@ -27,7 +27,7 @@
     "benchmark": "node rtdt_benchmark_node.js",
     "benchmark:quick": "node rtdt_benchmark_node.js --iterations 2 --warmups 1",
     "test:docs": "node tests/docs.test.js",
-    "test:ap": "node tests/ap-math.test.js",
+    "test:ap": "node tests/ap-math.test.js && node tests/ap-render.test.js",
     "benchmark:ap": "node rtdt_ap_benchmark_node.js"
   },
   "keywords": [

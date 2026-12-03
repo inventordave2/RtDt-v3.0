@@ -1204,6 +1204,7 @@
 <script src="rtdt_ppm.js"></script>
 <script src="rtdt_image_io_browser.js"></script>
 <script src="rtdt_ap_math.js"></script>
+<script src="rtdt_ap_render.js"></script>
 <script src="rtdt_aetherore.js"></script>
 <script src="rtdt_flightpath.js"></script>
 <script src="rtdt_mandelbrot.js"></script>
@@ -1222,5 +1223,34 @@
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
 <script src="rtdt_ui_browser_20261118.js?v=rdt-pack-20261122"></script>
+<details style="margin:1em"><summary>Scientific AP rendering (experimental)</summary>
+<label for="apSceneFile">AP scene file</label>
+<input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
+<button type="button" id="apRenderButton">Render and export RGBAP</button>
+<p id="apRenderStatus" role="status"></p>
+</details>
+<script>
+document.getElementById('apRenderButton').onclick = function () {
+
+    var file=document.getElementById('apSceneFile').files[0];
+    var status=document.getElementById('apRenderStatus');
+    if(!file) { status.textContent='Select an AP scene first.'; return; }
+    var reader=new FileReader();
+    reader.onerror=function () { status.textContent='Could not read AP scene.'; };
+    reader.onload=function () {
+
+        try {
+
+            var result=rtdt_ap_render.render(rtdt_scene_format.parse(reader.result));
+            rtdt_image_io_browser.download_blob(new Blob([result.bytes],{type:'application/octet-stream'}),'render.rgbap');
+            status.textContent='AP render exported.';
+        } catch(error) {
+
+            status.textContent=error.message;
+        }
+    };
+    reader.readAsText(file);
+};
+</script>
 </body>
 </html>
