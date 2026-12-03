@@ -12,6 +12,7 @@ const scripts = [
     'rtdt_ray.js','rtdt_light.js','rtdt_material.js','rtdt_world.js',
     'rtdt_shade.js','rtdt_p+e.js','rtdt_pattern.js','rtdt_colour.js',
     'rtdt_examples.js','raytracer-core.js','rtdt_render_core.js',
+    'rtdt_ap_math.js','rtdt_aetherore.js',
     'rtdt_png.js','rtdt_ppm.js','rtdt_animation_export.js',
     'rtdt_animation_destination.js','rtdt_animation_batch.js',
     'rtdt_job.js','rtdt_scene_assets.js','rtdt_scene_format.js',
@@ -114,7 +115,48 @@ async function check_animation() {
     console.log('Shared AetherOre frame scheduling, PNG output and manifest passed');
 }
 
+function check_ap_render_boundary() {
+
+    const sceneState=setup_scene();
+    const bindings=sandbox.rtdt_job.animation_bindings(sceneState);
+    const shape=bindings['0'];
+    const original=JSON.stringify(shape.transform);
+    const model={version:1,precision:'decimal',places:20,
+        parameters:{offset:'100000000000000000000.25'},
+        objects:[{id:'0',motion:{position:['offset-100000000000000000000',0,0]}}]};
+    const animator=sandbox.rtdt_aetherore.create_animator(model,bindings);
+    const native=sandbox.rtdt_aetherore.create_animator({
+        version:1,objects:[{id:'0',motion:{position:[0.25,0,0]}}]
+    },bindings);
+    const options={sceneState:sceneState,width:24,height:16,quality:1};
+    animator.at(0);
+    const apMatrix=JSON.stringify(shape.transform);
+    const apPixels=JSON.stringify(sandbox.rtdt_job.render_still(options));
+    animator.reset();
+    native.at(0);
+    assert.strictEqual(JSON.stringify(shape.transform),apMatrix);
+    const names=['ADD','SUB','MUL','DIV','SQRT','LOG2','LOG10'];
+    const saved={};
+    names.forEach(function (name) {
+
+        saved[name]=sandbox.rtdt_ap_math[name];
+        sandbox.rtdt_ap_math[name]=function () { throw new Error('Native renderer invoked AP'); };
+    });
+    try {
+
+        native.at(0);
+        assert.strictEqual(JSON.stringify(sandbox.rtdt_job.render_still(options)),apPixels);
+    } finally {
+
+        names.forEach(function (name) { sandbox.rtdt_ap_math[name]=saved[name]; });
+        native.reset();
+    }
+    assert.strictEqual(JSON.stringify(shape.transform),original);
+    console.log('AP pose conversion, native transform and pixel parity passed');
+}
+
 check_stills();
+check_ap_render_boundary();
 check_animation().catch(function (error) {
 
     console.error(error);
