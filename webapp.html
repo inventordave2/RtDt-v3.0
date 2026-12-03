@@ -1227,9 +1227,23 @@
 <label for="apSceneFile">AP scene file</label>
 <input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
 <button type="button" id="apRenderButton">Render and export RGBAP</button>
+<button type="button" id="apSampleButton" data-scene-path="samples/ap-scientific.scene">Render scientific sample</button>
 <p id="apRenderStatus" role="status"></p>
 </details>
 <script>
+function render_ap_scene_text(source) {
+
+    var status=document.getElementById('apRenderStatus');
+    try {
+
+        var result=rtdt_ap_render.render(rtdt_scene_format.parse(source));
+        rtdt_image_io_browser.download_blob(new Blob([result.bytes],{type:'application/octet-stream'}),'render.rgbap');
+        status.textContent='AP render exported.';
+    } catch(error) {
+
+        status.textContent=error.message;
+    }
+}
 document.getElementById('apRenderButton').onclick = function () {
 
     var file=document.getElementById('apSceneFile').files[0];
@@ -1239,17 +1253,21 @@ document.getElementById('apRenderButton').onclick = function () {
     reader.onerror=function () { status.textContent='Could not read AP scene.'; };
     reader.onload=function () {
 
-        try {
-
-            var result=rtdt_ap_render.render(rtdt_scene_format.parse(reader.result));
-            rtdt_image_io_browser.download_blob(new Blob([result.bytes],{type:'application/octet-stream'}),'render.rgbap');
-            status.textContent='AP render exported.';
-        } catch(error) {
-
-            status.textContent=error.message;
-        }
+        render_ap_scene_text(reader.result);
     };
     reader.readAsText(file);
+};
+document.getElementById('apSampleButton').onclick = function () {
+
+    var status=document.getElementById('apRenderStatus');
+    fetch(this.getAttribute('data-scene-path')).then(function(response) {
+
+        if(!response.ok) throw new Error('Could not load AP sample.');
+        return response.text();
+    }).then(render_ap_scene_text).catch(function(error) {
+
+        status.textContent=error.message;
+    });
 };
 </script>
 </body>
