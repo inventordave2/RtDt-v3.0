@@ -4,28 +4,12 @@
  */
 var rtdt_ap_render = (function () {
 
-    function native_integers() {
-
-        return {from:BigInt,add:function(a,b){return a+b;},
-            sub:function(a,b){return a-b;},neg:function(a){return -a;},
-            mul:function(a,b){return a*b;},divmod:function(a,b){return {q:a/b,r:a%b};},
-            cmp:function(a,b){return a<b?-1:a>b?1:0;},
-            pow10:function(n){return BigInt(10)**BigInt(n);},
-            pow2:function(n){return BigInt(1)<<BigInt(n);},
-            binary:function(a){return a.toString(2);}};
-    }
-
     function backend(places,portable) {
 
         if (!Number.isSafeInteger(places) || places<1 || places>10000)
             throw new RangeError('AP render places must be 1..10000');
-        var integer;
-        if (!portable && typeof BigInt==='function') integer=native_integers();
-        else {
-
-            var ap=typeof rtdt_ap_math!=='undefined'?rtdt_ap_math:require('./rtdt_ap_math');
-            integer=ap.integer_backend();
-        }
+        var ap=typeof rtdt_ap_math!=='undefined'?rtdt_ap_math:require('./rtdt_ap_math');
+        var integer=portable?ap.integer_backend():ap.accelerated_integer_backend();
         var from=integer.from,add=integer.add,sub=integer.sub,neg=integer.neg;
         var product=integer.mul,cmp=integer.cmp,divmod=integer.divmod;
         var zero=from(0),one=from(1),two=from(2),four=from(4);
