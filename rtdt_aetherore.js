@@ -53,10 +53,10 @@ var rtdt_aetherore = (function () {
              model.timeline.fps <= 0))
             throw new Error('Invalid .phy fps');
         if (model.precision !== undefined && model.precision !== 'decimal' &&
-            model.precision !== 'native') throw new Error('Invalid .phy precision');
+            model.precision !== 'native' && model.precision !== 'auto') throw new Error('Invalid .phy precision');
         if (model.places !== undefined && (!Number.isSafeInteger(model.places) || model.places<0))
             throw new Error('Invalid .phy decimal places');
-        validate_parameters(model.parameters,model.precision==='decimal');
+        validate_parameters(model.parameters,model.precision!=='native');
         if (model.timeline && model.timeline.duration !== undefined &&
             (typeof model.timeline.duration !== 'number' ||
              !isFinite(model.timeline.duration) || model.timeline.duration <= 0))
@@ -193,12 +193,27 @@ var rtdt_aetherore = (function () {
         return tree;
     }
 
+    function needs_decimal(node,vars) {
+
+        if (node.kind==='variable') return typeof vars[node.name]==='string';
+        if (node.kind==='unary') return needs_decimal(node.arg,vars);
+        if (node.kind==='binary') return needs_decimal(node.left,vars)||needs_decimal(node.right,vars);
+        if (node.kind==='call') return node.args.some(function(arg) {
+
+            return needs_decimal(arg,vars);
+        });
+        return false;
+    }
+
     function evaluate_expression(source, variables, options) {
 
         var tree = typeof source === 'string' ? compile_expression(source) : source;
         var vars = variables || {}, settings = options || {};
-        var decimal = settings.precision === 'decimal';
-        var ap = settings.ap || (typeof rtdt_ap_math !== 'undefined' ? rtdt_ap_math : null);
+        var decimal = settings.precision === 'decimal' ||
+            (settings.precision !== 'native' && needs_decimal(tree,vars));
+        var ap = decimal ? (settings.ap || (typeof rtdt_ap_math !== 'undefined' ? rtdt_ap_math : null)) : null;
+        if (decimal && !ap && typeof module !== 'undefined' && module.exports && typeof require==='function')
+            ap=require('./rtdt_ap_math');
         var places = settings.places;
         if (decimal && !ap)
             throw new Error('Decimal precision requires rtdt_ap_math');
