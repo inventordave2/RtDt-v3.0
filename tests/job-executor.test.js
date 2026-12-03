@@ -123,15 +123,34 @@ function check_ap_render_boundary() {
     const original=JSON.stringify(shape.transform);
     const model={version:1,precision:'decimal',places:20,
         parameters:{offset:'100000000000000000000.25'},
-        objects:[{id:'0',motion:{position:['offset-100000000000000000000',0,0]}}]};
+        objects:[{id:'0',motion:{
+            position:['(offset-100000000000000000000)*sqrt(4)/2+log2(8)-log10(100)-1',0,0]
+        }}]};
     const animator=sandbox.rtdt_aetherore.create_animator(model,bindings);
     const native=sandbox.rtdt_aetherore.create_animator({
         version:1,objects:[{id:'0',motion:{position:[0.25,0,0]}}]
     },bindings);
     const options={sceneState:sceneState,width:24,height:16,quality:1};
     animator.at(0);
+    shape.transform.forEach(function (row) {
+
+        row.forEach(function (value) {
+
+            assert.strictEqual(typeof value,'number');
+            assert.ok(Number.isFinite(value));
+        });
+    });
     const apMatrix=JSON.stringify(shape.transform);
-    const apPixels=JSON.stringify(sandbox.rtdt_job.render_still(options));
+    const pixels=sandbox.rtdt_job.render_still(options);
+    pixels.forEach(function (pixel) {
+
+        ['r','g','b'].forEach(function (channel) {
+
+            assert.strictEqual(typeof pixel[channel],'number');
+            assert.ok(Number.isFinite(pixel[channel]));
+        });
+    });
+    const apPixels=JSON.stringify(pixels);
     animator.reset();
     native.at(0);
     assert.strictEqual(JSON.stringify(shape.transform),apMatrix);
