@@ -343,8 +343,84 @@ var rtdt_ap_math = (function () {
         }
     }
 
+    /* Exact signed integers for runtimes without BigInt. Keep intermediate
+     * integers outside the public decimal parser's input-size limit.
+     */
+    function integer_backend() {
+
+        function from(value) {
+
+            var text=String(value),negative=text.charAt(0)==='-';
+            var digits=trim(negative?text.slice(1):text);
+            if (!/^\d+$/.test(digits)) throw new Error('Invalid integer');
+            return negative && digits!=='0'?'-'+digits:digits;
+        }
+        function parts(value) {
+
+            return value.charAt(0)==='-'?make(-1,value.slice(1),0):make(1,value,0);
+        }
+        function negative(value) {
+
+            return value==='0'?'0':value.charAt(0)==='-'?value.slice(1):'-'+value;
+        }
+        function plus(a,b) {
+
+            return format(add(parts(a),parts(b)));
+        }
+        function times(a,b) {
+
+            return format(mul(parts(a),parts(b)));
+        }
+        function divide(a,b) {
+
+            var x=parts(a),y=parts(b);
+            var result=divd(x.digits,y.digits);
+            return {q:format(make(x.sign*y.sign,result.quotient,0)),
+                r:format(make(x.sign,result.remainder,0))};
+        }
+        function power_two(n) {
+
+            var result='1',factor='2';
+            while(n>0) {
+
+                if(n%2) result=times(result,factor);
+                n=Math.floor(n/2);
+                if(n) factor=times(factor,factor);
+            }
+            return result;
+        }
+        function binary(value) {
+
+            if(value==='0') return '0';
+            var chunks=[];
+            /* Small exact integer division; the remainder times 10 fits
+             * comfortably in binary64's exact integer range.
+             */
+            while(value!=='0') {
+
+                var remainder=0,quotient='';
+                for(var i=0;i<value.length;i++) {
+
+                    var digit=remainder*10+value.charCodeAt(i)-48;
+                    quotient+=String(Math.floor(digit/16777216));
+                    remainder=digit%16777216;
+                }
+                value=trim(quotient);
+                var chunk=remainder.toString(2);
+                chunks.push(value==='0'?chunk:('000000000000000000000000'+chunk).slice(-24));
+            }
+            return chunks.reverse().join('');
+        }
+        return {from:from,add:plus,sub:function(a,b){return plus(a,negative(b));},
+            neg:negative,mul:times,divmod:divide,
+            cmp:function(a,b){return cmp(parts(a),parts(b));},
+            pow10:function(n){return '1'+new Array(n+1).join('0');},
+            pow2:power_two,binary:binary};
+    }
+
     return {
         DEFAULT_PRECISION:DEFAULT_PRECISION,
+        integer_backend:integer_backend,
         DEFAULT_ROUNDING:DEFAULT_ROUNDING,
         configure:configure,
         get_config:get_config,
