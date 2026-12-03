@@ -54,7 +54,8 @@ var rtdt_animation_batch = (function () {
                 await options.yield_control();
         }
         var content = JSON.stringify(manifest,null,2)+'\n';
-        var manifestBytes = new TextEncoder().encode(content);
+        var manifestBytes = typeof Buffer !== 'undefined' && typeof Buffer.from === 'function' ?
+            Buffer.from(content,'utf8') : new TextEncoder().encode(content);
         await sink.add('manifest.json',manifestBytes);
         var output = await sink.finish();
         return {manifest:manifest,output:output};
