@@ -5,12 +5,41 @@
  */
 var rtdt_ap_math = (function () {
 
-    function precision(p) {
+    /* Twice the conservative 62-place Pi precision for a Planck-length
+     * circumference error at observable-universe diameter. */
+    var DEFAULT_PRECISION = 124;
+    var DEFAULT_MAX_PRECISION = 10000;
+    var defaultPlaces = DEFAULT_PRECISION;
+    var maxPlaces = DEFAULT_MAX_PRECISION;
 
-        if (p === undefined) return 40;
-        if (typeof p !== 'number' || !isFinite(p) || p < 0 || p > 900 || Math.floor(p) !== p)
-            throw new RangeError('places must be an integer from 0 to 900');
-        return p;
+    function validate_precision(places, limit) {
+
+        if (!Number.isSafeInteger(places) || places < 0 || places > limit)
+            throw new RangeError('places must be an integer from 0 to '+limit);
+        return places;
+    }
+
+    function precision(places) {
+
+        return validate_precision(places === undefined ? defaultPlaces : places,maxPlaces);
+    }
+
+    function configure(options) {
+
+        if (!options || typeof options !== 'object' || Array.isArray(options))
+            throw new TypeError('AP precision configuration must be an object');
+        var limit = options.maxPlaces === undefined ? maxPlaces : options.maxPlaces;
+        validate_precision(limit,Number.MAX_SAFE_INTEGER-30);
+        var places = options.places === undefined ? defaultPlaces : options.places;
+        validate_precision(places,limit);
+        maxPlaces = limit;
+        defaultPlaces = places;
+        return get_config();
+    }
+
+    function get_config() {
+
+        return {places:defaultPlaces,maxPlaces:maxPlaces};
     }
 
     function trim(s) {
@@ -158,7 +187,6 @@ var rtdt_ap_math = (function () {
 
     function div(a,b,places) {
 
-        places=precision(places);
         if (!b.sign) throw new RangeError('Division by zero');
         if (!a.sign) return make(0,'0',0);
         var shift=places+b.scale-a.scale,top=a.digits,bottom=b.digits;
@@ -176,7 +204,6 @@ var rtdt_ap_math = (function () {
 
     function sqrt(a,places) {
 
-        places=precision(places);
         if (a.sign<0) throw new RangeError('Negative square root');
         if (!a.sign) return a;
         var work=places+12,exponent=a.digits.length-a.scale-1;
@@ -194,7 +221,6 @@ var rtdt_ap_math = (function () {
 
     function logarithm(x,base,places) {
 
-        places=precision(places);
         if (x.sign<=0) throw new RangeError('LOG requires positive operand');
         var work=places+18,one=parse('1'),b=parse(String(base)),whole=0,target=x;
         while(cmp(target,b)>=0) {
@@ -231,13 +257,16 @@ var rtdt_ap_math = (function () {
     }
 
     return {
+        DEFAULT_PRECISION:DEFAULT_PRECISION,
+        configure:configure,
+        get_config:get_config,
         ADD:function(a,b){return format(add(parse(a),parse(b)));},
         SUB:function(a,b){return format(add(parse(a),neg(parse(b))));},
         MUL:function(a,b){return format(mul(parse(a),parse(b)));},
-        DIV:function(a,b,p){return format(div(parse(a),parse(b),p));},
-        SQRT:function(a,p){return format(sqrt(parse(a),p));},
-        LOG10:function(a,p){return format(logarithm(parse(a),10,p));},
-        LOG2:function(a,p){return format(logarithm(parse(a),2,p));}
+        DIV:function(a,b,p){return format(div(parse(a),parse(b),precision(p)));},
+        SQRT:function(a,p){return format(sqrt(parse(a),precision(p)));},
+        LOG10:function(a,p){return format(logarithm(parse(a),10,precision(p)));},
+        LOG2:function(a,p){return format(logarithm(parse(a),2,precision(p)));}
     };
 }());
 
