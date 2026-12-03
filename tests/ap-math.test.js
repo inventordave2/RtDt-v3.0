@@ -107,3 +107,33 @@ assert.strictEqual(render_pose(decimalPose),baseline);
 sandbox.rtdt_ap_math.configure({places:4,rounding:'round-down'});
 assert.strictEqual(render_pose(nativePose,{ap:forbidden}),baseline);
 console.log('AP automatic dispatch, interpolation and in-process native render parity passed');
+
+/* Successive-root LOG: cold/warm caches, changing precision and rounding,
+ * exact powers, near-midpoint operands and the no-BigInt runtime.
+ */
+var logSandbox=vm.createContext({BigInt:undefined});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../rtdt_ap_math.js'),'utf8'),logSandbox);
+var portable=logSandbox.rtdt_ap_math;
+var below='1.4142135623730950488016887242096980785696718753769480731766797379';
+var above='1.4142135623730950488016887242096980785696718753769480731766797380';
+['round','truncate','round-up','round-down'].forEach(function(mode) {
+
+    ap.configure({rounding:mode});
+    portable.configure({rounding:mode});
+    [ap,portable].forEach(function(math) {
+
+        assert.strictEqual(math.LOG10('5',12),mode==='round-up'?'0.698970004337':'0.698970004336');
+        assert.strictEqual(math.LOG10('5',12),mode==='round-up'?'0.698970004337':'0.698970004336');
+        assert.strictEqual(math.LOG2(below,0),mode==='round-up'?'1':'0');
+        assert.strictEqual(math.LOG2(above,0),mode==='round'||mode==='round-up'?'1':'0');
+        assert.strictEqual(math.LOG2('0.125',12),'-3');
+        assert.strictEqual(math.LOG10('1000',5),'3');
+        assert.strictEqual(math.LOG2('0.75',2),mode==='round'||mode==='round-down'?'-0.42':'-0.41');
+    });
+});
+ap.configure({rounding:'round'});
+assert.strictEqual(ap.LOG10('5',124),
+    '0.6989700043360188047862611052755069732318101185378914586895725388728918107255754905130727478818138279593155228085690046209052');
+assert.strictEqual(ap.LOG10('5',124),
+    '0.6989700043360188047862611052755069732318101185378914586895725388728918107255754905130727478818138279593155228085690046209052');
+console.log('Cached successive-root logarithms, directed rounding and portable parity passed');
