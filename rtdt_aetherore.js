@@ -23,7 +23,7 @@ var rtdt_aetherore = (function () {
             throw new Error('Invalid .phy numeric or formula component');
     }
 
-    function validate_parameters(parameters) {
+    function validate_parameters(parameters,decimal) {
 
         if (parameters === undefined) return;
         if (!parameters || Array.isArray(parameters) || typeof parameters !== 'object')
@@ -33,6 +33,8 @@ var rtdt_aetherore = (function () {
             if (!/^[A-Za-z_][A-Za-z_0-9]*$/.test(key) || key === 't' ||
                 key === '__proto__' || key === 'constructor' || key === 'prototype')
                 throw new Error('Invalid or reserved .phy parameter: '+key);
+            if (decimal && typeof parameters[key] === 'string' &&
+                /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(parameters[key])) return;
             if (typeof parameters[key] !== 'number' || !isFinite(parameters[key]))
                 throw new Error('Parameter '+key+' must be a finite number');
         });
@@ -50,7 +52,11 @@ var rtdt_aetherore = (function () {
             (typeof model.timeline.fps !== 'number' || !isFinite(model.timeline.fps) ||
              model.timeline.fps <= 0))
             throw new Error('Invalid .phy fps');
-        validate_parameters(model.parameters);
+        if (model.precision !== undefined && model.precision !== 'decimal' &&
+            model.precision !== 'native') throw new Error('Invalid .phy precision');
+        if (model.places !== undefined && (!Number.isSafeInteger(model.places) || model.places<0))
+            throw new Error('Invalid .phy decimal places');
+        validate_parameters(model.parameters,model.precision==='decimal');
         if (model.timeline && model.timeline.duration !== undefined &&
             (typeof model.timeline.duration !== 'number' ||
              !isFinite(model.timeline.duration) || model.timeline.duration <= 0))
@@ -193,7 +199,7 @@ var rtdt_aetherore = (function () {
         var vars = variables || {}, settings = options || {};
         var decimal = settings.precision === 'decimal';
         var ap = settings.ap || (typeof rtdt_ap_math !== 'undefined' ? rtdt_ap_math : null);
-        var places = settings.places === undefined ? 40 : settings.places;
+        var places = settings.places;
         if (decimal && !ap)
             throw new Error('Decimal precision requires rtdt_ap_math');
 
@@ -272,8 +278,10 @@ var rtdt_aetherore = (function () {
             if (key === 't') throw new Error('t is reserved for time');
             scoped[key] = variables[key];
         });
-        var out = Number(evaluate_expression(value,scoped,options));
-        if (!isFinite(out))
+        var evaluated = evaluate_expression(value,scoped,options);
+        var out = Number(evaluated);
+        if (!isFinite(out) || (out===0 && typeof evaluated==='string' &&
+            !/^[+-]?(?:0+(?:\.0*)?|\.0+)(?:[eE][+-]?\d+)?$/.test(evaluated)))
             throw new RangeError('Transform cannot be represented as binary64');
         return out;
     }
@@ -312,6 +320,7 @@ var rtdt_aetherore = (function () {
         if (typeof time !== 'number' || !isFinite(time) || time < 0)
             throw new RangeError('Time must be a nonnegative finite number');
         var result = {};
+        options = Object.assign({precision:model.precision,places:model.places},options || {});
         var scoped = {};
         Object.keys(model.parameters || {}).forEach(function (key) {
 
