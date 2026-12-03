@@ -266,13 +266,23 @@ var rtdt_ap_math = (function () {
         return make(1,root,places);
     }
 
+    /* Positive outward rounding for certified logarithm intervals. */
+    function upper_bound(value,places) {
+
+        var lower=round(value,places,'truncate');
+        return cmp(lower,value)===0 ? lower : add(lower,make(1,'1',places));
+    }
+
     function logarithm(x,base,places,rounding) {
 
         if (x.sign<=0) throw new RangeError('LOG requires positive operand');
-        var work=places+18,one=parse('1'),b=parse(String(base)),whole=0,target=x;
+        var one=parse('1'),b=parse(String(base)),half=parse('0.5');
+        var inverseBase=base===2 ? half : parse('0.1');
+        var whole=0,target=x;
+        /* Normalisation is exact for both supported bases. */
         while(cmp(target,b)>=0) {
 
-            target=div(target,b,work);
+            target=mul(target,inverseBase);
             if (++whole>20000) throw new RangeError('LOG exponent too large');
         }
         while(cmp(target,one)<0) {
@@ -280,27 +290,49 @@ var rtdt_ap_math = (function () {
             target=mul(target,b);
             if (--whole< -20000) throw new RangeError('LOG exponent too small');
         }
-        if (cmp(target,one)===0) return parse(String(whole));
-        /* Complementary approach when sqrt(base) > target. */
-        var complement=cmp(target,sqrt(b,work))<0;
-        if (complement) target=div(b,target,work);
-        var root=b,weight=one,product=one,fraction=make(0,'0',0),two=parse('2');
-        /* Greedy product b^(1/2), b^(1/4), b^(1/8), ... */
-        for(var step=0;step<8*(work+1);step++) {
+        var integerPart=parse(String(whole));
+        if (cmp(target,one)===0) return integerPart;
 
-            root=sqrt(root,work);
-            weight=div(weight,two,work);
-            if (cmp(root,one)===0||!weight.sign) break;
-            var candidate=mul(product,root);
-            if (cmp(candidate,target)<=0) {
+        /* Extract binary fractional logarithm digits by repeated squaring.
+         * Every operation encloses the true value with outward rounding.
+         * A rational decimal has a rational log in base 2 or 10 only
+         * at integer powers, already handled above. Thus no remaining
+         * input can lie exactly on a decimal rounding boundary.
+         */
+        var work=places+18;
+        while (true) {
 
-                product=round(candidate,work);
-                fraction=add(fraction,weight);
+            var lower=round(target,work,'truncate');
+            var upper=upper_bound(target,work);
+            var fraction=make(0,'0',0),weight=one;
+            while (true) {
+
+                var left=add(integerPart,fraction);
+                var right=add(left,weight);
+                var roundedLeft=round(left,places,rounding);
+                var roundedRight=round(right,places,rounding);
+                if (cmp(roundedLeft,roundedRight)===0) return roundedLeft;
+
+                var lowerSquare=mul(lower,lower);
+                var upperSquare=mul(upper,upper);
+                weight=mul(weight,half);
+                if (cmp(lowerSquare,b)>=0) {
+
+                    fraction=add(fraction,weight);
+                    lowerSquare=mul(lowerSquare,inverseBase);
+                    upperSquare=mul(upperSquare,inverseBase);
+                } else if (cmp(upperSquare,b)>=0) {
+
+                    /* Insufficient precision to certify the next bit. */
+                    break;
+                }
+                lower=round(lowerSquare,work,'truncate');
+                upper=upper_bound(upperSquare,work);
             }
-            if (cmp(product,target)===0) break;
+            if (work>Math.floor((Number.MAX_SAFE_INTEGER-30)/2))
+                throw new RangeError('LOG working precision exceeds limits');
+            work*=2;
         }
-        if (complement) fraction=add(one,neg(fraction));
-        return round(add(parse(String(whole)),fraction),places,rounding);
     }
 
     return {
