@@ -206,17 +206,41 @@ var rtdt_ap_math = (function () {
 
         if (a.sign<0) throw new RangeError('Negative square root');
         if (!a.sign) return a;
-        var work=places+12,exponent=a.digits.length-a.scale-1;
-        var guess=make(1,'1',-Math.floor(exponent/2)),two=parse('2'),old='';
-        for(var i=0;i<250;i++) {
 
-            var next=div(add(guess,div(a,guess,work)),two,work);
-            var value=format(next);
-            if (value===format(guess)||value===old) return round(next,places);
-            old=format(guess);
-            guess=next;
+        /* Scale to integer units of the requested decimal precision.
+         * floor(sqrt(floor(x))) equals floor(sqrt(x)) for x >= 0.
+         * Integer Newton iteration starts above the root and decreases
+         * monotonically, so neither zero division nor oscillation occurs.
+         */
+        var shift=2*places-a.scale;
+        var scaled=shift>=0 ? a.digits+new Array(shift+1).join('0') :
+            trim(a.digits.slice(0,Math.max(0,a.digits.length+shift)));
+        var root='0';
+        if (scaled!=='0') {
+
+            var guess='1'+new Array(Math.ceil(scaled.length/2)+1).join('0');
+            while (true) {
+
+                var quotient=divd(scaled,guess).quotient;
+                var next=divd(addd(guess,quotient),'2').quotient;
+                if (cmpd(next,guess)>=0) {
+
+                    root=guess;
+                    break;
+                }
+                guess=next;
+            }
         }
-        throw new Error('SQRT did not converge');
+
+        /* Compare the exact operand with the squared rounding midpoint:
+         * 4*a >= (2*root+1)^2 * 10^(-2*places).
+         * This avoids double rounding even arbitrarily close to a tie.
+         */
+        var midpoint=addd(muld(root,'2'),'1');
+        var threshold=make(1,muld(midpoint,midpoint),2*places);
+        if (cmp(mul(a,make(1,'4',0)),threshold)>=0)
+            root=addd(root,'1');
+        return make(1,root,places);
     }
 
     function logarithm(x,base,places) {
