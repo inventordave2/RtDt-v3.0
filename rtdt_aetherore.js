@@ -284,7 +284,7 @@ var rtdt_aetherore = (function () {
         return result;
     }
 
-    function resolved(value,time,variables,options) {
+    function resolved_value(value,time,variables,options) {
 
         if (typeof value === 'number') return value;
         var scoped = {t:time};
@@ -293,12 +293,21 @@ var rtdt_aetherore = (function () {
             if (key === 't') throw new Error('t is reserved for time');
             scoped[key] = variables[key];
         });
-        var evaluated = evaluate_expression(value,scoped,options);
+        return evaluate_expression(value,scoped,options);
+    }
+
+    function to_render_scalar(evaluated) {
+
         var out = Number(evaluated);
         if (!isFinite(out) || (out===0 && typeof evaluated==='string' &&
             !/^[+-]?(?:0+(?:\.0*)?|\.0+)(?:[eE][+-]?\d+)?$/.test(evaluated)))
             throw new RangeError('Transform cannot be represented as binary64');
         return out;
+    }
+
+    function resolved(value,time,variables,options) {
+
+        return to_render_scalar(resolved_value(value,time,variables,options));
     }
 
     function channel_at(frames,time,variables,options) {
@@ -321,9 +330,20 @@ var rtdt_aetherore = (function () {
                 var begin = frames[i-1], amount = (time-begin.time)/(end.time-begin.time);
                 return begin.value.map(function (v,j) {
 
-                    var a = resolved(v,time,variables,options);
-                    var b = resolved(end.value[j],time,variables,options);
-                    return a+(b-a)*amount;
+                    var a=resolved_value(v,time,variables,options);
+                    var b=resolved_value(end.value[j],time,variables,options);
+                    if (typeof a==='string' || typeof b==='string') {
+
+                        var ap=options.ap || (typeof rtdt_ap_math !== 'undefined' ? rtdt_ap_math : null);
+                        if (!ap && typeof module !== 'undefined' && module.exports && typeof require==='function')
+                            ap=require('./rtdt_ap_math');
+                        if (!ap) throw new Error('Decimal precision requires rtdt_ap_math');
+                        var fraction=ap.DIV(ap.SUB(String(time),String(begin.time)),
+                            ap.SUB(String(end.time),String(begin.time)),options.places);
+                        return to_render_scalar(ap.ADD(String(a),
+                            ap.MUL(ap.SUB(String(b),String(a)),fraction)));
+                    }
+                    return to_render_scalar(a+(b-a)*amount);
                 });
             }
         }
