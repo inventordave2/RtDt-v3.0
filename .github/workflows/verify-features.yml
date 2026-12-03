@@ -86,6 +86,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Exercise actual WebApp in headless Chromium
         run: npm run test:browser
+      - name: Benchmark native and AP rendering in Node and Chromium
+        run: node rtdt_render_benchmark_matrix.js
+      - name: Preserve four-way benchmark
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtdt-four-way-render-benchmark
+          path: benchmarks/results/four-way.json
+          if-no-files-found: error
       - name: Upload browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
