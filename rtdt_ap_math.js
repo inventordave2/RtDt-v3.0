@@ -274,70 +274,134 @@ var rtdt_ap_math = (function () {
         return make(1,root,places);
     }
 
-    /* Positive outward rounding for certified logarithm intervals. */
-    function upper_bound(value,places) {
+    /* Cached successive roots, with certified outward rounding.
+     * At most four precision/base tables, each with at most 2048 roots.
+     */
+    var logRootCache=[];
 
-        var lower=round(value,places,'truncate');
-        return cmp(lower,value)===0 ? lower : add(lower,make(1,'1',places));
+    function log_integer_backend() {
+
+        if (typeof BigInt!=='function') return integer_backend();
+        return {from:BigInt,add:function(a,b){return a+b;},
+            sub:function(a,b){return a-b;},neg:function(a){return -a;},
+            mul:function(a,b){return a*b;},divmod:function(a,b){return {q:a/b,r:a%b};},
+            cmp:function(a,b){return a<b?-1:a>b?1:0;},
+            pow10:function(n){return BigInt(10)**BigInt(n);}};
+    }
+
+    function root_table(base,work,integer) {
+
+        for(var i=0;i<logRootCache.length;i++) {
+
+            var entry=logRootCache[i];
+            if(entry.base===base&&entry.work===work) {
+
+                logRootCache.splice(i,1);
+                logRootCache.push(entry);
+                return entry;
+            }
+        }
+        var unit=integer.pow10(work),b=integer.mul(integer.from(base),unit);
+        var table={base:base,work:work,unit:unit,roots:[{lo:b,hi:b}]};
+        logRootCache.push(table);
+        if(logRootCache.length>4) logRootCache.shift();
+        return table;
+    }
+
+    function next_root(previous,index,table,integer) {
+
+        if(index<table.roots.length) return table.roots[index];
+        var add=integer.add,mul=integer.mul,cmp=integer.cmp,divmod=integer.divmod;
+        var one=integer.from(1),two=integer.from(2),unit=table.unit;
+        var n=mul(previous.lo,unit),upperN=mul(previous.hi,unit);
+        /* previous.hi >= sqrt(previous.lo*unit) since roots >= 1. */
+        var guess=previous.hi;
+        while(true) {
+
+            var next=divmod(add(guess,divmod(n,guess).q),two).q;
+            if(cmp(next,guess)>=0) break;
+            guess=next;
+        }
+        var hi=guess;
+        while(cmp(mul(hi,hi),upperN)<0) hi=add(hi,one);
+        var root={lo:guess,hi:hi};
+        if(index===table.roots.length&&index<=2048) table.roots.push(root);
+        return root;
     }
 
     function logarithm(x,base,places,rounding) {
 
-        if (x.sign<=0) throw new RangeError('LOG requires positive operand');
-        var one=parse('1'),b=parse(String(base)),half=parse('0.5');
-        var inverseBase=base===2 ? half : parse('0.1');
-        var whole=0,target=x;
-        /* Normalisation is exact for both supported bases. */
+        if(x.sign<=0) throw new RangeError('LOG requires positive operand');
+        var one=parse('1'),b=parse(String(base));
+        var inverseBase=parse(base===2?'0.5':'0.1'),whole=0,target=x;
+        /* Exact normalisation, including exact positive/negative powers. */
         while(cmp(target,b)>=0) {
 
             target=mul(target,inverseBase);
-            if (++whole>20000) throw new RangeError('LOG exponent too large');
+            if(++whole>20000) throw new RangeError('LOG exponent too large');
         }
         while(cmp(target,one)<0) {
 
             target=mul(target,b);
-            if (--whole< -20000) throw new RangeError('LOG exponent too small');
+            if(--whole< -20000) throw new RangeError('LOG exponent too small');
         }
-        var integerPart=parse(String(whole));
-        if (cmp(target,one)===0) return integerPart;
+        if(cmp(target,one)===0) return parse(String(whole));
 
-        /* Extract binary fractional logarithm digits by repeated squaring.
-         * Every operation encloses the true value with outward rounding.
-         * A rational decimal has a rational log in base 2 or 10 only
-         * at integer powers, already handled above. Thus no remaining
-         * input can lie exactly on a decimal rounding boundary.
+        var integer=log_integer_backend(),from=integer.from;
+        var plus=integer.add,times=integer.mul,compare=integer.cmp;
+        var divmod=integer.divmod,negative=integer.neg;
+        var iz=from(0),io=from(1),it=from(2),outputUnit=integer.pow10(places);
+
+        function rounded(numerator,denominator) {
+
+            var sign=compare(numerator,iz)<0?-1:1;
+            var magnitude=sign<0?negative(numerator):numerator;
+            var result=divmod(times(magnitude,outputUnit),denominator);
+            if(increment_magnitude(compare(result.r,iz)!==0,
+                compare(times(it,result.r),denominator),sign,rounding))
+                result.q=plus(result.q,io);
+            return sign<0?negative(result.q):result.q;
+        }
+
+        /* Greedy multiplicative accumulation of b^(1/2^k).
+         * Product bounds enclose the selected exact roots; the exponent
+         * interval [numerator/denominator,(numerator+1)/denominator]
+         * encloses the logarithm. A decision is made only if certified.
          */
         var work=places+18;
-        while (true) {
+        while(true) {
 
-            var lower=round(target,work,'truncate');
-            var upper=upper_bound(target,work);
-            var fraction=make(0,'0',0),weight=one;
-            while (true) {
+            var table=root_table(base,work,integer),unit=table.unit;
+            var targetFloor=from(format(mul(round(target,work,'truncate'),make(1,'1',-work))));
+            var lo=unit,hi=unit,root=table.roots[0];
+            var numerator=from(whole),denominator=io,index=0;
+            while(true) {
 
-                var left=add(integerPart,fraction);
-                var right=add(left,weight);
-                var roundedLeft=round(left,places,rounding);
-                var roundedRight=round(right,places,rounding);
-                if (cmp(roundedLeft,roundedRight)===0) return roundedLeft;
+                var left=rounded(numerator,denominator);
+                var right=rounded(plus(numerator,io),denominator);
+                if(compare(left,right)===0) {
 
-                var lowerSquare=mul(lower,lower);
-                var upperSquare=mul(upper,upper);
-                weight=mul(weight,half);
-                if (cmp(lowerSquare,b)>=0) {
+                    var sign=compare(left,iz)<0?-1:1;
+                    return make(sign,String(sign<0?negative(left):left),places);
+                }
+                root=next_root(root,++index,table,integer);
+                var candidateLo=divmod(times(lo,root.lo),unit).q;
+                var upperProduct=divmod(times(hi,root.hi),unit);
+                var candidateHi=compare(upperProduct.r,iz)===0?upperProduct.q:plus(upperProduct.q,io);
+                numerator=times(numerator,it);
+                denominator=times(denominator,it);
+                if(compare(candidateHi,targetFloor)<=0) {
 
-                    fraction=add(fraction,weight);
-                    lowerSquare=mul(lowerSquare,inverseBase);
-                    upperSquare=mul(upperSquare,inverseBase);
-                } else if (cmp(upperSquare,b)>=0) {
+                    numerator=plus(numerator,io);
+                    lo=candidateLo;
+                    hi=candidateHi;
+                } else if(compare(candidateLo,targetFloor)<=0) {
 
-                    /* Insufficient precision to certify the next bit. */
+                    /* Ambiguous product comparison: restart at higher precision. */
                     break;
                 }
-                lower=round(lowerSquare,work,'truncate');
-                upper=upper_bound(upperSquare,work);
             }
-            if (work>Math.floor((Number.MAX_SAFE_INTEGER-30)/2))
+            if(work>Math.floor((Number.MAX_SAFE_INTEGER-30)/2))
                 throw new RangeError('LOG working precision exceeds limits');
             work*=2;
         }
