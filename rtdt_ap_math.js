@@ -279,14 +279,16 @@ var rtdt_ap_math = (function () {
      */
     var logRootCache=[];
 
-    function log_integer_backend() {
+    function accelerated_integer_backend() {
 
         if (typeof BigInt!=='function') return integer_backend();
         return {from:BigInt,add:function(a,b){return a+b;},
             sub:function(a,b){return a-b;},neg:function(a){return -a;},
             mul:function(a,b){return a*b;},divmod:function(a,b){return {q:a/b,r:a%b};},
             cmp:function(a,b){return a<b?-1:a>b?1:0;},
-            pow10:function(n){return BigInt(10)**BigInt(n);}};
+            pow10:function(n){return BigInt(10)**BigInt(n);},
+            pow2:function(n){return BigInt(1)<<BigInt(n);},
+            binary:function(a){return a.toString(2);}};
     }
 
     function root_table(base,work,integer) {
@@ -337,17 +339,17 @@ var rtdt_ap_math = (function () {
         /* Exact normalisation, including exact positive/negative powers. */
         while(cmp(target,b)>=0) {
 
-            target=mul(target,inverseBase);
+            target=fast_mul(target,inverseBase);
             if(++whole>20000) throw new RangeError('LOG exponent too large');
         }
         while(cmp(target,one)<0) {
 
-            target=mul(target,b);
+            target=fast_mul(target,b);
             if(--whole< -20000) throw new RangeError('LOG exponent too small');
         }
         if(cmp(target,one)===0) return parse(String(whole));
 
-        var integer=log_integer_backend(),from=integer.from;
+        var integer=arithmeticInteger,from=integer.from;
         var plus=integer.add,times=integer.mul,compare=integer.cmp;
         var divmod=integer.divmod,negative=integer.neg;
         var iz=from(0),io=from(1),it=from(2),outputUnit=integer.pow10(places);
@@ -372,7 +374,7 @@ var rtdt_ap_math = (function () {
         while(true) {
 
             var table=root_table(base,work,integer),unit=table.unit;
-            var targetFloor=from(format(mul(round(target,work,'truncate'),make(1,'1',-work))));
+            var targetFloor=from(format(fast_mul(fast_div(target,one,work,'truncate'),make(1,'1',-work))));
             var lo=unit,hi=unit,root=table.roots[0];
             var numerator=from(whole),denominator=io,index=0;
             while(true) {
@@ -482,17 +484,101 @@ var rtdt_ap_math = (function () {
             pow2:power_two,binary:binary};
     }
 
+    /* The public decimal API and renderer share the exact integer
+     * backend. No BigInt literal syntax, no binary64 operand conversion.
+     */
+    var arithmeticInteger=accelerated_integer_backend();
+    var nativeInteger=typeof BigInt==='function';
+
+    function integer_result(value,scale) {
+
+        var digits=String(value),sign=digits.charAt(0)==='-'?-1:1;
+        return make(sign,sign<0?digits.slice(1):digits,scale);
+    }
+
+    function fast_add(a,b) {
+
+        if (!nativeInteger) return add(a,b);
+        if (!a.sign) return b;
+        if (!b.sign) return a;
+        var v=align(a,b),i=arithmeticInteger;
+        return integer_result(i.add(i.from((a.sign<0?'-':'')+v.a),
+            i.from((b.sign<0?'-':'')+v.b)),v.scale);
+    }
+
+    function fast_mul(a,b) {
+
+        if (!nativeInteger) return mul(a,b);
+        if (!a.sign||!b.sign) return make(0,'0',0);
+        var i=arithmeticInteger;
+        return make(a.sign*b.sign,String(i.mul(i.from(a.digits),i.from(b.digits))),
+            a.scale+b.scale);
+    }
+
+    function fast_div(a,b,places,rounding) {
+
+        if (!nativeInteger) return div(a,b,places,rounding);
+        if (!b.sign) throw new RangeError('Division by zero');
+        if (!a.sign) return make(0,'0',0);
+        var i=arithmeticInteger,shift=places+b.scale-a.scale;
+        var top=i.from(a.digits),bottom=i.from(b.digits);
+        if (shift>=0) top=i.mul(top,i.pow10(shift));
+        else bottom=i.mul(bottom,i.pow10(-shift));
+        var result=i.divmod(top,bottom),sign=a.sign*b.sign;
+        if (increment_magnitude(i.cmp(result.r,i.from(0))!==0,
+            i.cmp(i.mul(result.r,i.from(2)),bottom),sign,rounding))
+            result.q=i.add(result.q,i.from(1));
+        return make(sign,String(result.q),places);
+    }
+
+    function fast_sqrt(a,places,rounding) {
+
+        if (!nativeInteger) return sqrt(a,places,rounding);
+        if (a.sign<0) throw new RangeError('Negative square root');
+        if (!a.sign) return a;
+        var i=arithmeticInteger,zero=i.from(0),one=i.from(1),two=i.from(2);
+        var shift=2*places-a.scale,n=i.from(a.digits),denominator=one;
+        if (shift>=0) n=i.mul(n,i.pow10(shift));
+        else denominator=i.pow10(-shift);
+        var scaled=i.divmod(n,denominator).q,root=zero;
+        if (i.cmp(scaled,zero)>0) {
+
+            root=i.pow2(Math.ceil(i.binary(scaled).length/2));
+            while(true) {
+
+                var next=i.divmod(i.add(root,i.divmod(scaled,root).q),two).q;
+                if(i.cmp(next,root)>=0) break;
+                root=next;
+            }
+        }
+        /* Compare the original rational radicand, not its truncated
+         * integer approximation, against exact square/midpoint bounds.
+         */
+        if (rounding==='round-up') {
+
+            if(i.cmp(n,i.mul(i.mul(root,root),denominator))>0)
+                root=i.add(root,one);
+        } else if (rounding==='round') {
+
+            var midpoint=i.add(i.mul(two,root),one);
+            if(i.cmp(i.mul(i.from(4),n),i.mul(i.mul(midpoint,midpoint),denominator))>=0)
+                root=i.add(root,one);
+        }
+        return make(1,String(root),places);
+    }
+
     return {
         DEFAULT_PRECISION:DEFAULT_PRECISION,
         integer_backend:integer_backend,
+        accelerated_integer_backend:accelerated_integer_backend,
         DEFAULT_ROUNDING:DEFAULT_ROUNDING,
         configure:configure,
         get_config:get_config,
-        ADD:function(a,b){return format(add(parse(a),parse(b)));},
-        SUB:function(a,b){return format(add(parse(a),neg(parse(b))));},
-        MUL:function(a,b){return format(mul(parse(a),parse(b)));},
-        DIV:function(a,b,p){return format(div(parse(a),parse(b),precision(p),roundingMode));},
-        SQRT:function(a,p){return format(sqrt(parse(a),precision(p),roundingMode));},
+        ADD:function(a,b){return format(fast_add(parse(a),parse(b)));},
+        SUB:function(a,b){return format(fast_add(parse(a),neg(parse(b))));},
+        MUL:function(a,b){return format(fast_mul(parse(a),parse(b)));},
+        DIV:function(a,b,p){return format(fast_div(parse(a),parse(b),precision(p),roundingMode));},
+        SQRT:function(a,p){return format(fast_sqrt(parse(a),precision(p),roundingMode));},
         LOG10:function(a,p){return format(logarithm(parse(a),10,precision(p),roundingMode));},
         LOG2:function(a,p){return format(logarithm(parse(a),2,precision(p),roundingMode));}
     };
