@@ -35,7 +35,7 @@ var rtdt_ap_math = (function () {
         var places = options.places === undefined ? defaultPlaces : options.places;
         validate_precision(places,limit);
         var rounding = options.rounding === undefined ? roundingMode : options.rounding;
-        if (rounding !== 'truncate' && rounding !== 'half-away-from-zero')
+        if (rounding !== 'truncate' && rounding !== 'round-up' && rounding !== 'round-down')
             throw new RangeError('Unknown AP rounding mode: '+rounding);
         roundingMode = rounding;
         maxPlaces = limit;
@@ -191,6 +191,19 @@ var rtdt_ap_math = (function () {
         return {quotient:trim(quotient),remainder:remainder};
     }
 
+    /* Nearest rounding: ties go toward +infinity (round-up) or
+     * -infinity (round-down). Internal guard arithmetic retains its
+     * original half-away-from-zero policy when rounding is omitted.
+     */
+    function increment_magnitude(comparison,sign,rounding) {
+
+        if (rounding === 'truncate') return false;
+        if (comparison !== 0) return comparison > 0;
+        if (rounding === 'round-up') return sign > 0;
+        if (rounding === 'round-down') return sign < 0;
+        return true;
+    }
+
     function div(a,b,places,rounding) {
 
         if (!b.sign) throw new RangeError('Division by zero');
@@ -199,8 +212,11 @@ var rtdt_ap_math = (function () {
         if (shift>=0) top+=new Array(shift+1).join('0');
         else bottom+=new Array(-shift+1).join('0');
         var result=divd(top,bottom);
-        if (rounding !== 'truncate' && cmpd(muld(result.remainder,'2'),bottom)>=0) result.quotient=addd(result.quotient,'1');
-        return make(a.sign*b.sign,result.quotient,places);
+        var sign=a.sign*b.sign;
+        if (rounding !== 'truncate' &&
+            increment_magnitude(cmpd(muld(result.remainder,'2'),bottom),sign,rounding))
+            result.quotient=addd(result.quotient,'1');
+        return make(sign,result.quotient,places);
     }
 
     function round(a,p,rounding) {
@@ -239,13 +255,13 @@ var rtdt_ap_math = (function () {
         }
 
         /* Compare the exact operand with the squared rounding midpoint:
-         * 4*a >= (2*root+1)^2 * 10^(-2*places).
+         * 4*a versus (2*root+1)^2 * 10^(-2*places).
          * This avoids double rounding even arbitrarily close to a tie.
          */
         if (rounding === 'truncate') return make(1,root,places);
         var midpoint=addd(muld(root,'2'),'1');
         var threshold=make(1,muld(midpoint,midpoint),2*places);
-        if (cmp(mul(a,make(1,'4',0)),threshold)>=0)
+        if (increment_magnitude(cmp(mul(a,make(1,'4',0)),threshold),1,rounding))
             root=addd(root,'1');
         return make(1,root,places);
     }
