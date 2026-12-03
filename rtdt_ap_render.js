@@ -104,7 +104,16 @@ var rtdt_ap_render = (function () {
         });
         var totalBits=depths[0]+depths[1]+depths[2];
         if (width*height*totalBits>536870912) throw new RangeError('AP output exceeds 64 MiB payload limit');
-        var ap=backend(model.places===undefined?124:model.places);
+        /* Require enough decimal resolution to distinguish adjacent output
+         * codes. This is a representation floor, not a shading error bound.
+         * 30103/100000 is a conservative upper bound for log10(2).
+         */
+        var places=model.places===undefined?124:model.places;
+        var minimumPlaces=Math.ceil(Math.max.apply(null,depths)*30103/100000);
+        if (places<minimumPlaces)
+            throw new RangeError('AP render precision must be at least '+minimumPlaces+
+                ' decimal places for the requested channel depths');
+        var ap=backend(places);
         var z=ap.zero,u=ap.unit,mul=ap.mul,div=ap.div,sqrt=ap.sqrt,scalar=ap.scalar;
         var two=scalar('2'),half=scalar('0.5'),eps=ap.one;
         function triple(v,fallback) {
