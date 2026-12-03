@@ -121,7 +121,7 @@ var rtdt_pack = (function () {
 
                 var dir=safe_path(root,'registry');
                 if(seen[dir])
-                    throw new Error('Duplicate '+label+' directory: '+dir);
+                    throw new Error('Duplicate registry directory ('+label+'): '+dir);
                 seen[dir]=true;
                 return dir;
             });
