@@ -891,7 +891,12 @@
                         <option value="reflection-studio" data-scene-path="samples/reflection-studio.scene">Reflection Studio · reflection-studio.scene</option>
                     </select>
                 </div>
-                <div id="sceneLocalGroup" class="control-group" style="display:none">\n                    <label for="sceneLocalFolder">Asset folder (index all files)</label>\n                    <input type="file" id="sceneLocalFolder" webkitdirectory directory multiple>\n                    <p id="sceneRegistryStatus" class="rtdt-caption" role="status" aria-live="polite">Choose a folder to index scenes, meshes, textures and animations locally.</p>\n                    <label for="sceneFolderSelect">Scene from indexed folder</label>\n                    <select id="sceneFolderSelect" disabled><option value="">Choose a folder first</option></select>
+                <div id="sceneLocalGroup" class="control-group" style="display:none">
+                    <label for="sceneLocalFolder">Asset folder (index all files)</label>
+                    <input type="file" id="sceneLocalFolder" webkitdirectory directory multiple>
+                    <p id="sceneRegistryStatus" class="rtdt-caption" role="status" aria-live="polite">Choose a folder to index scenes, meshes, textures and animations locally.</p>
+                    <label for="sceneFolderSelect">Scene from indexed folder</label>
+                    <select id="sceneFolderSelect" disabled><option value="">Choose a folder first</option></select>
                     <label for="sceneLocalFile">Or select a single .scene file (JSON or YAML)</label>
                     <input type="file" id="sceneLocalFile" accept=".scene,.yaml,.yml"><div id="sceneLocalFileName" class="rtdt-selected-filename" role="status" aria-live="polite">No scene file selected</div>
                     <label for="sceneLocalAssets">Associated files (OBJ, texture, .phy)</label>
