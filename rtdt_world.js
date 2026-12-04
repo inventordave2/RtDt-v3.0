@@ -97,22 +97,60 @@ function intersect_world(w, r)	{
 	return res;
 }
 
-function view_transform(from, to, up)	{
-	
-	var forward = normalize(subtract(to, from));
-	var upn = normalize(up);
-	var left = cross(forward, upn);
-	var true_up = cross(left, forward);
-	
-	var orientation = initArray(4,4);
-	orientation = [	[left.x,		left.y,		left.z,		0],
-					[true_up.x,		true_up.y,	true_up.z,	0],
-					[-forward.x,	-forward.y,	-forward.z, 0],
-					[0,				0,			0,			1]];
-					
-	var res = m_multiply(orientation, translation(-from.x, -from.y, -from.z));
-	
-	return res;
+/* Canonical camera orientation. All directions use world coordinates.
+ * The legacy third argument is a reference, not an explicit camera axis. */
+function camera_view_transform(from,to,settings) {
+
+    var options=settings||{};
+    function unit_direction(v,label) {
+
+        var scale=Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z));
+        if(!Number.isFinite(scale)||scale===0)
+            throw new Error('Invalid '+label+' direction');
+        return normalize(vector(v.x/scale,v.y/scale,v.z/scale));
+    }
+
+    var forward=unit_direction(subtract(to,from),'camera forward');
+    var explicit=options.cameraUp!==undefined;
+    if(explicit&&(options.referenceUp!==undefined||options.roll!==undefined))
+        throw new Error('Choose cameraUp or referenceUp/roll, not both');
+    var up=unit_direction(explicit?options.cameraUp:
+        (options.referenceUp===undefined?vector(0,1,0):options.referenceUp),'camera up');
+    var alignment=forward.x*up.x+forward.y*up.y+forward.z*up.z;
+    if(explicit&&Math.abs(alignment)>1e-8)
+        throw new Error('cameraUp must be perpendicular to forward');
+    if(!explicit&&Math.abs(alignment)>1-1e-12) {
+
+        // Deterministic least-aligned Cartesian axis; ties prefer X, then Y, then Z.
+        var axes=[Math.abs(forward.x),Math.abs(forward.y),Math.abs(forward.z)];
+        var index=axes.indexOf(Math.min.apply(null,axes));
+        up=vector(index===0?1:0,index===1?1:0,index===2?1:0);
+    }
+    var left=unit_direction(cross(forward,up),'camera lateral');
+    var cameraUp=cross(left,forward);
+    if(options.roll!==undefined) {
+
+        if(!Number.isFinite(options.roll))
+            throw new Error('Invalid camera roll');
+        // Positive roll is right-handed about forward (radians).
+        var c=Math.cos(options.roll),s=Math.sin(options.roll);
+        cameraUp=vector(cameraUp.x*c+left.x*s,
+            cameraUp.y*c+left.y*s,cameraUp.z*c+left.z*s);
+        left=unit_direction(cross(forward,cameraUp),'camera lateral');
+        cameraUp=cross(left,forward);
+    }
+    var orientation=[
+        [left.x,left.y,left.z,0],
+        [cameraUp.x,cameraUp.y,cameraUp.z,0],
+        [-forward.x,-forward.y,-forward.z,0],
+        [0,0,0,1]
+    ];
+    return m_multiply(orientation,translation(-from.x,-from.y,-from.z));
+}
+
+function view_transform(from,to,up) {
+
+    return camera_view_transform(from,to,{referenceUp:up});
 }
 
 function camera(hsize, vsize, fov)	{
