@@ -114,20 +114,41 @@ function camera_view_transform(from,to,settings) {
     var explicit=options.cameraUp!==undefined;
     if(explicit&&(options.referenceUp!==undefined||options.roll!==undefined))
         throw new Error('Choose cameraUp or referenceUp/roll, not both');
-    var up=unit_direction(explicit?options.cameraUp:
-        (options.referenceUp===undefined?vector(0,1,0):options.referenceUp),'camera up');
-    var alignment=forward.x*up.x+forward.y*up.y+forward.z*up.z;
-    if(explicit&&Math.abs(alignment)>1e-8)
-        throw new Error('cameraUp must be perpendicular to forward');
-    if(!explicit&&Math.abs(alignment)>1-1e-12) {
+    var cameraUp;
+    if(!explicit&&options.referenceUp===undefined) {
 
-        // Deterministic least-aligned Cartesian axis; ties prefer X, then Y, then Z.
-        var axes=[Math.abs(forward.x),Math.abs(forward.y),Math.abs(forward.z)];
-        var index=axes.indexOf(Math.min.apply(null,axes));
-        up=vector(index===0?1:0,index===1?1:0,index===2?1:0);
+        // Derive the upright camera axis directly from Cartesian forward.
+        var h=Math.hypot(forward.x,forward.z);
+        if(h>1e-6)
+            cameraUp=unit_direction(vector(-forward.x/h*forward.y,h,
+                -forward.z/h*forward.y),'camera up');
+        else {
+
+            var axes=[Math.abs(forward.x),Math.abs(forward.y),Math.abs(forward.z)];
+            var index=axes.indexOf(Math.min.apply(null,axes));
+            var fallback=vector(index===0?1:0,index===1?1:0,index===2?1:0);
+            var projection=forward.x*fallback.x+forward.y*fallback.y+forward.z*fallback.z;
+            cameraUp=unit_direction(vector(fallback.x-projection*forward.x,
+                fallback.y-projection*forward.y,fallback.z-projection*forward.z),'camera up');
+        }
+    } else {
+
+        var up=unit_direction(explicit?options.cameraUp:options.referenceUp,'camera up');
+        var alignment=forward.x*up.x+forward.y*up.y+forward.z*up.z;
+        if(explicit&&Math.abs(alignment)>1e-8)
+            throw new Error('cameraUp must be perpendicular to forward');
+        if(!explicit&&Math.abs(alignment)>1-1e-12) {
+
+            var axes=[Math.abs(forward.x),Math.abs(forward.y),Math.abs(forward.z)];
+            var index=axes.indexOf(Math.min.apply(null,axes));
+            up=vector(index===0?1:0,index===1?1:0,index===2?1:0);
+            alignment=forward.x*up.x+forward.y*up.y+forward.z*up.z;
+        }
+        cameraUp=unit_direction(vector(up.x-alignment*forward.x,
+            up.y-alignment*forward.y,up.z-alignment*forward.z),'camera up');
     }
-    var left=unit_direction(cross(forward,up),'camera lateral');
-    var cameraUp=cross(left,forward);
+    // The lateral axis is derived from the resolved actual camera up.
+    var left=unit_direction(cross(forward,cameraUp),'camera lateral');
     if(options.roll!==undefined) {
 
         if(!Number.isFinite(options.roll))
@@ -136,8 +157,8 @@ function camera_view_transform(from,to,settings) {
         var c=Math.cos(options.roll),s=Math.sin(options.roll);
         cameraUp=vector(cameraUp.x*c+left.x*s,
             cameraUp.y*c+left.y*s,cameraUp.z*c+left.z*s);
+        cameraUp=unit_direction(cameraUp,'camera up');
         left=unit_direction(cross(forward,cameraUp),'camera lateral');
-        cameraUp=cross(left,forward);
     }
     var orientation=[
         [left.x,left.y,left.z,0],
