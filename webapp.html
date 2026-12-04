@@ -860,6 +860,26 @@
         @media(max-width:1100px) and (min-width:901px) {.layout {grid-template-columns:210px minmax(0,1fr) 220px}}
         @media(max-width:900px) {.layout {display:flex;flex-direction:column}.layout>.sidebar,.layout>.main,.studio-timeline {width:100%;max-height:none}.layout>.main {order:-1}.rtdt-preview canvas {max-height:none}}
 
+
+        .studio-resolution {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+        .studio-resolution label {color:#c1d2e6;margin:0;font-size:11px}
+        .studio-resolution .rtdt-preset-row {display:flex;gap:4px;margin:0;flex:1;min-width:180px}
+        .studio-resolution .rtdt-preset-row button {min-width:0;padding:5px 9px;margin:0;background:#354c67;border:1px solid #6386aa;color:#fff}
+        .studio-resolution .rtdt-field-row {display:flex;gap:6px}
+        .studio-resolution .control-group {margin:0;width:68px}
+        .studio-resolution input,.studio-resolution select {border-radius:999px;min-height:30px;padding:5px 9px;font-size:12px}
+        .studio-resolution select {width:auto;max-width:170px}
+        .studio-samples {padding:10px;border-radius:13px;background:#32294c;border:1px solid #705898;margin:0 0 12px;color:#eee8ff}
+        .studio-samples button {background:#7952b3!important;border-color:#a98ad8!important}
+        .studio-samples small {display:block;margin-top:7px;font-size:11px;line-height:1.4}
+        .rtdt-preview {overflow:auto;min-height:240px}
+        .rtdt-preview canvas {max-height:calc(100vh - 350px)}
+        .studio-timeline {position:relative}
+        .studio-timeline #btnPlayPhy {background:#7952b3}
+        .sidebar .section,.studio-inspector .rtdt-render-settings {border-radius:16px}
+        .sidebar button,.studio-timeline button,.rtdt-render-main button {box-shadow:0 2px 5px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.16);font-weight:600}
+        .rtdt-menubar .rtdt-menu-toggle {border-radius:999px;background:#30435c;margin:0 2px}
+        @media(max-width:900px){.rtdt-preview canvas {max-height:none}}
 	</style>
 </head>
 <body>
@@ -914,7 +934,7 @@
 		<div class="sidebar">
 			<!-- Scene Selection -->
 			<div class="section section-scene">
-				<h3>Scene library</h3>
+				<h3>Scene library</h3><div class="studio-samples"><strong>Animation samples</strong><button type="button" id="studioOrbitPreview">▶ Orbit Studio</button><button type="button" id="studioHeadPreview">▶ Perry-Smith turntable</button><small>Loads scene and physics; then select Render &amp; play.</small></div>
                 <div class="rtdt-workflow-intro">Featured samples</div>
                 <div class="control-group">
                     <button type="button" id="btnQuickPreview" class="rtdt-action-primary">▶ Load &amp; preview selected scene</button>
@@ -1018,7 +1038,16 @@
 		<!-- Main Canvas Area -->
 		<div class="main">
             <div class="rtdt-preview-title"><h2>Render viewport</h2><span id="viewportMeta" class="rtdt-preview-meta">800 × 600 · no scene loaded</span></div>
-            <div class="rtdt-render-toolbar"><div class="rtdt-render-main"><button id="btnRender" class="rtdt-action-primary" type="button">▶ Start render</button><button id="btnAbort" class="btn-secondary" type="button" style="display:none;">Stop render</button><span class="rtdt-render-hint">Runs locally in your browser</span></div><progress id="renderProgress" class="rtdt-progress" max="100" value="0" aria-label="Render progress" style="display:none;"></progress><div id="renderStatus" class="status" role="status" aria-live="polite" style="display:none;"></div></div>
+            <div class="rtdt-render-toolbar"><div class="rtdt-render-main"><button id="btnRender" class="rtdt-action-primary" type="button">▶ Start render</button><button id="btnAbort" class="btn-secondary" type="button" style="display:none;">Stop render</button><span class="rtdt-render-hint">Runs locally in your browser</span></div><div class="studio-resolution"><label>Render resolution</label><div class="rtdt-preset-row"><button type="button" data-render-size="160x90">Quick</button><button type="button" data-render-size="320x180">Preview</button><button type="button" data-render-size="640x360">360p</button><button type="button" data-render-size="1280x720">HD</button><button type="button" data-render-size="1920x1080">FHD</button></div>
+                <div class="rtdt-field-row"><div class="control-group">
+					<label for="renderWidth">Width (px):</label>
+					<input type="number" id="renderWidth" value="800" min="10" max="4000">
+				</div>
+				<div class="control-group">
+					<label for="renderHeight">Height (px):</label>
+					<input type="number" id="renderHeight" value="600" min="10" max="4000">
+				</div></div>
+				<label for="studioZoom">Viewport zoom</label><select id="studioZoom"><option value="fit">Fit available space</option><option value="50">50%</option><option value="100">100% (actual pixels)</option><option value="150">150%</option><option value="200">200%</option></select></div><progress id="renderProgress" class="rtdt-progress" max="100" value="0" aria-label="Render progress" style="display:none;"></progress><div id="renderStatus" class="status" role="status" aria-live="polite" style="display:none;"></div></div>
 <div id="workflowSteps" class="rtdt-workflow" aria-label="Workflow status"><span class="is-active">1 · Load scene</span><span>2 · Set pose</span><span>3 · Render</span><span>4 · Export</span></div>
             <div class="rtdt-preview"><canvas id="canvas" width="800" height="600" aria-label="RtDt rendered image"></canvas><canvas id="rgbapCanvas" hidden aria-label="RGBAP image preview" style="display:none;image-rendering:pixelated;cursor:crosshair"></canvas><p id="rgbapPixel" role="status" style="overflow-wrap:anywhere"></p></div>
             <div id="mainStatus" class="status info" role="status" aria-live="polite" style="display: none;"></div>
@@ -1036,16 +1065,7 @@
 			<details class="section section-light rtdt-collapsible"><summary>Lighting</summary><p class="rtdt-caption">Configure the current scene light.</p><button id="btnOpenLights" type="button">Light colour settings…</button></details>
 			<details class="section section-files rtdt-collapsible"><summary>Export image</summary><label for="exportFormat">Image format</label><select id="exportFormat"><option value="png">PNG (default)</option><option value="jpeg">JPEG</option><option value="bmp">BMP — RGB 24-bit (true colour)</option><option value="c64">BMP — C64 indexed</option><option value="ansi256">BMP — ANSI256 indexed</option><option value="gray8">BMP — grayscale</option><option value="ppm">PPM (P3 — legacy)</option></select><button id="btnDownload" type="button">Export rendered image</button><p class="rtdt-caption">PNG, JPEG and 24-bit RGB BMP are the primary formats. Indexed BMP and PPM remain available.</p></details><input type="file" id="objFile" accept=".obj" style="display:none" aria-label="Legacy local OBJ file"><button id="btnShowKeyboard" type="button" style="display:none">Keyboard shortcuts</button>
 <details class="rtdt-render-settings"><summary>Resolution and quality</summary><div class="rtdt-render-settings-inner"><p class="rtdt-caption">Quick resolution presets</p>
-                <div class="rtdt-preset-row"><button type="button" data-render-size="160x90">Preview</button><button type="button" data-render-size="400x225">Medium</button><button type="button" data-render-size="800x600">Full</button></div>
-                <div class="rtdt-field-row"><div class="control-group">
-					<label for="renderWidth">Width (px):</label>
-					<input type="number" id="renderWidth" value="800" min="10" max="4000">
-				</div>
-				<div class="control-group">
-					<label for="renderHeight">Height (px):</label>
-					<input type="number" id="renderHeight" value="600" min="10" max="4000">
-				</div></div>
-				<div class="control-group">
+                <div class="control-group">
 					<label for="renderQuality">Max ray recursion depth:</label>
 					<input type="number" id="renderQuality" value="1" min="1" max="20">
 				</div><div class="rtdt-bvh-settings">
@@ -1335,7 +1355,7 @@
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
 <script src="rtdt_animation_preview_browser.js"></script>
-<script src="rtdt_ui_browser_20261118.js?v=studio-20261204"></script>
+<script src="rtdt_ui_browser_20261118.js?v=studio-controls-20261204"></script>
 <script>
 function render_ap_scene_text(source) {
 
