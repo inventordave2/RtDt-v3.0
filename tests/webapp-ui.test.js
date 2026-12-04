@@ -36,7 +36,7 @@ function test_camera_and_flightpath() {
     assert.match(controller,/rtdt_flightpath\.sample_at\(cameraPath,time\)/);
     assert.match(controller,/bind\('btnCreateCameraPath','click',create_camera_path\)/);
     assert.match(controller,/bind\('btnSampleCameraPath','click',sample_camera_path\)/);
-    assert.match(html,/Continuous camera playback and camera orientation tracks are not available yet/);
+    assert.match(html,/For continuous camera animation import a \.phy file with a camera track/);
 }
 
 function test_light_and_theme() {
