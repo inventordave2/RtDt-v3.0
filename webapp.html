@@ -960,7 +960,7 @@
                         <input type="number" id="phyTime" value="0" min="0" step="0.0333333333">
                     </div>
                     <div class="rtdt-actions"><button id="btnTimeBack" type="button">◀ Previous</button><button id="btnTimeForward" type="button">Next ▶</button></div>
-                    <button id="btnApplyPhy" type="button">Apply pose at time</button><div class="rtdt-actions"><button id="btnPlayPhy" type="button">▶ Play animation</button><button id="btnStopPhy" type="button" disabled>■ Stop playback</button></div><div class="control-group"><label for="phyEndTime">Playback end (seconds)</label><input type="number" id="phyEndTime" value="4" min="0.05" step="0.5"></div><p class="rtdt-caption">Playback applies each .phy pose and raytraces successive frames. Use Preview resolution (160×90) for faster playback; larger renders take longer.</p><div id="phyPlaybackStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
+                    <button id="btnApplyPhy" type="button">Apply pose at time</button><div class="rtdt-actions"><button id="btnPlayPhy" type="button">▶ Render &amp; play animation</button><button id="btnStopPhy" type="button" disabled>■ Stop generating</button></div><div class="control-group"><label for="phyEndTime">Playback end (seconds)</label><input type="number" id="phyEndTime" value="4" min="0.05" step="0.5"></div><p class="rtdt-caption">Render each pose once and retain its PNG frame for timed replay, scrubbing and ZIP download. Preview is session-local (128 MiB limit); use 160×90 for quick play or export to a folder for larger jobs.</p><div id="phyPlaybackStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
                     <div id="phyStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
                     <details id="phyBatchTools" class="rtdt-batch-tools">
                         <summary>Export animation frames</summary>
@@ -1027,6 +1027,19 @@
  </div></div></details><progress id="renderProgress" class="rtdt-progress" max="100" value="0" aria-label="Render progress" style="display:none;"></progress><div id="renderStatus" class="status" role="status" aria-live="polite" style="display:none;"></div></div>
 <div id="workflowSteps" class="rtdt-workflow" aria-label="Workflow status"><span class="is-active">1 · Load scene</span><span>2 · Set pose</span><span>3 · Render</span><span>4 · Export</span></div>
             <div class="rtdt-preview"><canvas id="canvas" width="800" height="600" aria-label="RtDt rendered image"></canvas><canvas id="rgbapCanvas" hidden aria-label="RGBAP image preview" style="display:none;image-rendering:pixelated;cursor:crosshair"></canvas><p id="rgbapPixel" role="status" style="overflow-wrap:anywhere"></p></div>
+            <section id="animationPreviewPanel" style="display:none;margin:12px 0" aria-label="Rendered animation player">
+                <h3>Rendered animation</h3>
+                <img id="animationPreviewImage" alt="Rendered animation frame" style="display:block;width:100%;height:auto;max-width:800px;image-rendering:auto">
+                <p id="animationPreviewFrame" class="rtdt-caption" role="status">Waiting for frames…</p>
+                <input id="animationPreviewSeek" type="range" min="0" max="0" value="0" step="1" aria-label="Animation frame" disabled>
+                <div class="rtdt-actions">
+                    <button type="button" id="btnReplayPreview" disabled>Replay</button>
+                    <button type="button" id="btnPausePreview" disabled>Pause</button>
+                    <button type="button" id="btnSavePreview" disabled>Save frames ZIP</button>
+                    <button type="button" id="btnClosePreview">Close preview</button>
+                </div>
+                <p class="rtdt-caption">Replay uses the stored images, not the raytracer. Save the ZIP before leaving this page.</p>
+            </section>
             <div id="mainStatus" class="status info" role="status" aria-live="polite" style="display: none;"></div>
             <p class="rtdt-caption rtdt-shortcuts-note">Shortcuts: R render · S stop · ? help</p>
 		</div>
@@ -1242,7 +1255,8 @@
 <script src="rtdt_cloud_storage.js"></script>
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
-<script src="rtdt_ui_browser_20261118.js?v=flightpath-20261204"></script>
+<script src="rtdt_animation_preview_browser.js"></script>
+<script src="rtdt_ui_browser_20261118.js?v=animation-preview-20261204"></script>
 <details style="margin:1em"><summary>Scientific AP rendering (experimental)</summary>
 <label for="apSceneFile">AP scene file</label>
 <input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
