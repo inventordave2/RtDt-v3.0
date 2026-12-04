@@ -264,10 +264,10 @@ function earth() {
 	var l = new point_light(point(-10, 10, -50), colour(1,1,1));
 	RtDtState.scene.c.setCTransform(view_transform(point(0,0,-20), point(0,0,0), vector(0,1,0)));
 	
-	/* Import an earth.ppm image for the original texture. Without an
-	 * image, retain a renderable procedural UV checker as a fallback,
-	 * rather than calling the removed legacy showDialog() API. */
-	var image = RtDtState.scene.PPM["earth.ppm"];
+	/* Both frontends preload the same JPEG asset. Retain the legacy PPM
+	 * key and a procedural checker when the optional image is unavailable. */
+	var image = RtDtState.scene.PPM["img/earthmap1k.jpg"] ||
+		RtDtState.scene.PPM["earth.ppm"];
 	var uv = image ? image_pattern(image) :
 		checkers_pattern(16, 8, colour(0.1, 0.3, 0.8), colour(0.2, 0.65, 0.25));
 	var s = sphere();
