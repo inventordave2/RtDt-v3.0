@@ -544,7 +544,7 @@ async function renderScene() {
 			var fps = phy.timeline && phy.timeline.fps || 30;
 			var t = cliConfig.phyTime !== null ? cliConfig.phyTime :
 				(cliConfig.phyFrame !== null ? cliConfig.phyFrame / fps : 0);
-			batchAnimator = rtdt_aetherore.create_animator(phy, bindings);
+			batchAnimator = rtdt_aetherore.create_animator(phy, bindings, {sceneState:RtDtState.scene});
             batchModel = phy;
             batchAnimator.at(t);
 			log('AetherOre: ' + (cliConfig.phyFile || declaredPhySource.path) + ' at t=' + t + 's');
