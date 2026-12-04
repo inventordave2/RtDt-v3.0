@@ -31,7 +31,7 @@ AetherOre uses `.phy` timeline data and applies a selected pose via `--frame` or
 node cli.js --stitch renders/orbit/manifest.json orbit.mp4
 ~~~
 
-Install FFmpeg separately with libx264 support, or supply its executable path as a final argument. This command reads a contiguous folder-export PNG sequence and its manifest, preserves source frames, refuses to overwrite existing video output, and produces H.264 MP4 (pads odd dimensions). ZIP sequences must be extracted first. Any other stitcher can consume the same numbered frames. See [AetherOre camera tracks](AetherOre.md).
+Install FFmpeg separately with libx264 support, or supply its executable path as a final argument. This command reads a contiguous folder-export PNG sequence and its manifest, preserves source frames, refuses to overwrite existing video output, and produces high-quality H.264 MP4 (CRF 12, 4:4:4 chroma). Some players lack 4:4:4 support; use `--profile compatible` for CRF 14 4:2:0 MP4 (pads odd dimensions). For lossless 8-bit RGB archival video use `node cli.js --stitch renders/orbit/manifest.json orbit.mkv --profile lossless` (FFV1). The source PNGs remain authoritative; these video profiles do not preserve arbitrary-precision RGBAP data. ZIP sequences must be extracted first. Any other stitcher can consume the same numbered frames. See [AetherOre camera tracks](AetherOre.md).
 
 ## Reproducible .rdt packs
 
