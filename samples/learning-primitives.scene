@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "name": "Learning 01 — primitives and materials",
+  "camera": {
+    "from": [
+      0,
+      2,
+      -8
+    ],
+    "to": [
+      0,
+      0,
+      0
+    ],
+    "fov": 48
+  },
+  "light": {
+    "position": [
+      -5,
+      7,
+      -6
+    ],
+    "intensity": [
+      1,
+      1,
+      1
+    ]
+  },
+  "background": [
+    0.08,
+    0.13,
+    0.23
+  ],
+  "objects": [
+    {
+      "type": "sphere",
+      "name": "Matte blue",
+      "position": [
+        -1.5,
+        0,
+        0
+      ],
+      "color": [
+        0.12,
+        0.45,
+        0.95
+      ],
+      "material": {
+        "ambient": 0.15,
+        "diffuse": 0.85,
+        "specular": 0.05
+      }
+    },
+    {
+      "type": "sphere",
+      "name": "Glossy gold",
+      "position": [
+        1.5,
+        0,
+        0
+      ],
+      "color": [
+        0.95,
+        0.55,
+        0.12
+      ],
+      "material": {
+        "ambient": 0.1,
+        "diffuse": 0.65,
+        "specular": 0.9,
+        "shininess": 90,
+        "reflective": 0.2
+      }
+    },
+    {
+      "type": "plane",
+      "name": "Ground",
+      "position": [
+        0,
+        -1,
+        0
+      ],
+      "color": [
+        0.45,
+        0.48,
+        0.55
+      ],
+      "material": {
+        "ambient": 0.12,
+        "diffuse": 0.8,
+        "specular": 0
+      }
+    }
+  ]
+}
