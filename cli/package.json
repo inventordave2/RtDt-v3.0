@@ -1,7 +1,7 @@
 {
-  "name": "RtDt, the raytracer.",
-  "version": "1.0.0",
-  "description": "Ray tracer for Node.js CLI and WebApp.",
+  "name": "rtdt-cli",
+  "version": "3.0.0",
+  "description": "RtDt v3.0 raytracer for Node.js and WebView, with animation and physics",
   "main": "cli-bootstrap.js",
 
   "scripts": {
@@ -27,6 +27,6 @@
   "license": "MIT",
   "engines": {
 
-    "node": ">=5.0.0"
+    "node": ">=18.0.0"
   }
 }
