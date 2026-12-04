@@ -1016,7 +1016,7 @@
  <div id="bvhStatus" class="rtdt-bvh-status" role="status" aria-live="polite">Not optimised for this scene.</div>
  </div></div></details><progress id="renderProgress" class="rtdt-progress" max="100" value="0" aria-label="Render progress" style="display:none;"></progress><div id="renderStatus" class="status" role="status" aria-live="polite" style="display:none;"></div></div>
 <div id="workflowSteps" class="rtdt-workflow" aria-label="Workflow status"><span class="is-active">1 · Load scene</span><span>2 · Set pose</span><span>3 · Render</span><span>4 · Export</span></div>
-            <div class="rtdt-preview"><canvas id="canvas" width="800" height="600" aria-label="RtDt rendered image"></canvas></div>
+            <div class="rtdt-preview"><canvas id="canvas" width="800" height="600" aria-label="RtDt rendered image"></canvas><canvas id="rgbapCanvas" hidden aria-label="RGBAP image preview" style="display:none;image-rendering:pixelated;cursor:crosshair"></canvas><p id="rgbapPixel" role="status" style="overflow-wrap:anywhere"></p></div>
             <div id="mainStatus" class="status info" role="status" aria-live="polite" style="display: none;"></div>
             <p class="rtdt-caption rtdt-shortcuts-note">Shortcuts: R render · S stop · ? help</p>
 		</div>
@@ -1209,6 +1209,7 @@
 <script src="rtdt_ppm.js"></script>
 <script src="rtdt_image_io_browser.js"></script>
 <script src="rtdt_ap_math.js"></script>
+<script src="rtdt_rgbap.js"></script>
 <script src="rtdt_ap_render.js"></script>
 <script src="rtdt_aetherore.js"></script>
 <script src="rtdt_flightpath.js"></script>
@@ -1235,6 +1236,13 @@
 <button type="button" id="apRenderButton">Render and export RGBAP</button>
 <button type="button" id="apSampleButton" data-scene-path="samples/ap-scientific.scene">Render scientific sample</button>
 <p id="apRenderStatus" role="status"></p>
+<label for="rgbapFile">Open RGBAP image</label>
+<input id="rgbapFile" type="file" accept=".rgbap,.rgbp">
+<label for="rgbapExportFormat">Export viewed image</label>
+<select id="rgbapExportFormat"><option value="rgbap">RGBAP (original precision)</option><option value="png">PNG (8-bit channels)</option><option value="jpeg">JPEG (lossy)</option><option value="bmp">BMP (24-bit)</option></select>
+<button type="button" id="rgbapExport" disabled>Export viewed image</button>
+<button type="button" id="rgbapClose" disabled>Return to native viewport</button>
+<p class="rtdt-caption">Click a preview pixel to inspect its exact stored RGB integers. Preview and conventional exports reduce channel precision; the original file is preserved.</p>
 </details>
 <script>
 function render_ap_scene_text(source) {
@@ -1243,8 +1251,9 @@ function render_ap_scene_text(source) {
     try {
 
         var result=rtdt_ap_render.render(rtdt_scene_format.parse(source));
+        show_rgbap(result.bytes);
         rtdt_image_io_browser.download_blob(new Blob([result.bytes],{type:'application/octet-stream'}),'render.rgbap');
-        status.textContent='AP render exported.';
+        status.textContent='AP render previewed and exported.';
     } catch(error) {
 
         status.textContent=error.message;
@@ -1274,6 +1283,76 @@ document.getElementById('apSampleButton').onclick = function () {
 
         status.textContent=error.message;
     });
+};
+var rgbapImage=null;
+function show_rgbap(bytes) {
+
+    var image=rtdt_rgbap.decode(bytes),rgba=rtdt_rgbap.preview(image);
+    var canvas=document.getElementById('rgbapCanvas');
+    canvas.width=image.width;
+    canvas.height=image.height;
+    var ctx=canvas.getContext('2d'),data=ctx.createImageData(image.width,image.height);
+    data.data.set(rgba);
+    ctx.putImageData(data,0,0);
+    rgbapImage=image;
+    document.getElementById('canvas').style.display='none';
+    canvas.hidden=false;
+    canvas.style.display='block';
+    document.getElementById('rgbapExport').disabled=false;
+    document.getElementById('rgbapClose').disabled=false;
+    document.getElementById('rgbapPixel').textContent=image.width+' × '+image.height+
+        ' · RGB '+image.channelBits.r+'/'+image.channelBits.g+'/'+image.channelBits.b+
+        ' bits · click a pixel to inspect exact values';
+}
+document.getElementById('rgbapFile').onchange=function () {
+
+    var file=this.files[0],status=document.getElementById('apRenderStatus');
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function () {
+
+        try {
+
+            show_rgbap(new Uint8Array(reader.result));
+            status.textContent='RGBAP image loaded.';
+        } catch(error) {
+
+            status.textContent=error.message;
+        }
+    };
+    reader.onerror=function () { status.textContent='Could not read RGBAP file.'; };
+    reader.readAsArrayBuffer(file);
+};
+document.getElementById('rgbapCanvas').onclick=function (event) {
+
+    if(!rgbapImage) return;
+    var rect=this.getBoundingClientRect();
+    var x=Math.min(this.width-1,Math.max(0,Math.floor((event.clientX-rect.left)*this.width/rect.width)));
+    var y=Math.min(this.height-1,Math.max(0,Math.floor((event.clientY-rect.top)*this.height/rect.height)));
+    var pixel=rtdt_rgbap.pixel(rgbapImage,x,y);
+    document.getElementById('rgbapPixel').textContent='Pixel ('+x+', '+y+') · R: '+pixel.r+' · G: '+pixel.g+' · B: '+pixel.b;
+};
+document.getElementById('rgbapExport').onclick=function () {
+
+    if(!rgbapImage) return;
+    var format=document.getElementById('rgbapExportFormat').value;
+    if(format==='rgbap') rtdt_image_io_browser.download_blob(new Blob([rgbapImage.bytes],
+        {type:'application/octet-stream'}),'render.rgbap');
+    else if(format==='png') rtdt_image_io_browser.export_png(rtdt_rgbap.pixels8(rgbapImage),
+        rgbapImage.width,rgbapImage.height,'preview.png');
+    else if(format==='bmp') rtdt_image_io_browser.export_rgb_bmp(rtdt_rgbap.pixels8(rgbapImage),
+        rgbapImage.width,rgbapImage.height,'preview.bmp');
+    else rtdt_image_io_browser.export_canvas(document.getElementById('rgbapCanvas'),'jpeg','preview.jpg');
+};
+document.getElementById('rgbapClose').onclick=function () {
+
+    document.getElementById('rgbapCanvas').style.display='none';
+    document.getElementById('rgbapCanvas').hidden=true;
+    document.getElementById('canvas').style.display='';
+    document.getElementById('rgbapPixel').textContent='';
+    document.getElementById('rgbapExport').disabled=true;
+    this.disabled=true;
+    rgbapImage=null;
 };
 </script>
 </body>
