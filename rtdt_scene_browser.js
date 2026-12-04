@@ -64,6 +64,10 @@ var rtdt_scene_browser = (function () {
             }
             triple(item.position,'position',[0,0,0]);
             triple(item.scale,'scale',[1,1,1]);
+            triple(item.rotation,'rotation',[0,0,0]);
+            if(item.shear!==undefined&&(!Array.isArray(item.shear)||item.shear.length!==6||
+                !item.shear.every(Number.isFinite)))
+                throw new Error('Invalid scene shear (expected six finite numbers)');
             triple(item.color,'color',[0.5,0.5,0.5]);
             if (item.scale && item.scale.some(function (v) { return v === 0; }))
                 throw new Error('Scene object scale must be nonzero');
@@ -79,6 +83,15 @@ var rtdt_scene_browser = (function () {
         triple(cameraDef.from,'camera.from',[0,2,-10]);
         triple(cameraDef.to,'camera.to',[0,0,0]);
         triple(cameraDef.up,'camera.up',[0,1,0]);
+        if(cameraDef.referenceUp!==undefined)triple(cameraDef.referenceUp,'camera.referenceUp');
+        if(cameraDef.cameraUp!==undefined)triple(cameraDef.cameraUp,'camera.cameraUp');
+        if(cameraDef.up!==undefined&&cameraDef.referenceUp!==undefined)
+            throw new Error('Choose camera.up or camera.referenceUp, not both');
+        if(cameraDef.cameraUp!==undefined&&(cameraDef.up!==undefined||
+            cameraDef.referenceUp!==undefined||cameraDef.roll!==undefined))
+            throw new Error('Choose cameraUp or referenceUp/roll, not both');
+        if(cameraDef.roll!==undefined&&!Number.isFinite(cameraDef.roll))
+            throw new Error('Invalid camera roll');
         if (cameraDef.fov !== undefined && (typeof cameraDef.fov !== 'number' ||
             !isFinite(cameraDef.fov) || cameraDef.fov <= 0 || cameraDef.fov >= 180))
             throw new Error('Camera field of view must be between 0 and 180 degrees');
@@ -96,17 +109,15 @@ var rtdt_scene_browser = (function () {
         var c=model.camera || {}, l=model.light || {};
         var bg=triple(model.background,'background',[0,0,0]);
         RtDtState.scene.background=colour(bg[0],bg[1],bg[2]);
-        RtDtState.scene.c.setCTransform(view_transform(
+        var reference=c.referenceUp===undefined?c.up:c.referenceUp;
+        var orientation=camera_view_transform(
             point3(triple(c.from,'camera.from',[0,2,-10])),
             point3(triple(c.to,'camera.to',[0,0,0])),
-            vector3(triple(c.up,'camera.up',[0,1,0]))));
-        if (c.fov !== undefined) {
+            {referenceUp:reference===undefined?undefined:vector3(reference),
+                cameraUp:c.cameraUp===undefined?undefined:vector3(c.cameraUp),roll:c.roll});
+        if(c.fov!==undefined)
             RtDtState.scene.c=new camera(width,height,c.fov*Math.PI/180);
-            RtDtState.scene.c.setCTransform(view_transform(
-                point3(triple(c.from,'camera.from',[0,2,-10])),
-                point3(triple(c.to,'camera.to',[0,0,0])),
-                vector3(triple(c.up,'camera.up',[0,1,0]))));
-        }
+        RtDtState.scene.c.setCTransform(orientation);
         RtDtState.scene.l=new point_light(
             point3(triple(l.position,'light.position',[-10,10,-10])),
             colour.apply(null,triple(l.intensity,'light.intensity',[1,1,1])));
@@ -120,8 +131,23 @@ var rtdt_scene_browser = (function () {
                 throw new Error('Missing declared mesh '+def.mesh);
             var pos=triple(def.position,'position',[0,0,0]);
             var scale=triple(def.scale,'scale',[1,1,1]);
-            shape.transform=m_multiply(translation(pos[0],pos[1],pos[2]),
-                scaling(scale[0],scale[1],scale[2]));
+            var rotation=triple(def.rotation,'rotation',[0,0,0]);
+            var shear=def.shear||[0,0,0,0,0,0];
+            var matrix=translation(pos[0],pos[1],pos[2]);
+            if(def.rotation!==undefined) {
+
+                matrix=m_multiply(matrix,rotation_z(rotation[2]));
+                matrix=m_multiply(matrix,rotation_y(rotation[1]));
+                matrix=m_multiply(matrix,rotation_x(rotation[0]));
+            }
+            if(def.shear!==undefined) {
+
+                var h=shearing.apply(null,shear);
+                if(!Number.isFinite(determinant(h,4))||Math.abs(determinant(h,4))<1e-12)
+                    throw new Error('Singular scene shear');
+                matrix=m_multiply(matrix,h);
+            }
+            shape.transform=m_multiply(matrix,scaling(scale[0],scale[1],scale[2]));
             var rgb=triple(def.color,'color',[0.5,0.5,0.5]);
             shape.material.color=colour(rgb[0],rgb[1],rgb[2]);
             Object.keys(def.material || {}).forEach(function (key) {
