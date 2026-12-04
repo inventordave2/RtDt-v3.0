@@ -531,7 +531,7 @@ var rtdt_ui_browser = (function () {
 
     function load_selected_scene() {
         var source = element('sceneSource').value;
-        if (source === 'built-in') { load_scene(); return Promise.resolve(scene_loaded); }
+        if (source === 'built-in') return load_scene();
         if (source === 'pack') return load_pack().catch(function (error) {
 
             status('packStatus','Pack failed: '+error.message,'error');
@@ -618,12 +618,16 @@ var rtdt_ui_browser = (function () {
         return Object.prototype.hasOwnProperty.call(scenes, name) ? scenes[name] : null;
     }
 
-    function load_scene() {
+    async function load_scene() {
 
-        if (running) {
+        if (running || export_active) {
+
             status('mainStatus', 'Stop rendering before loading another scene.', 'error');
-            return;
+            return false;
         }
+        var token=++scene_load_token;
+        scene_loaded=false;
+        pixels=null;
         try {
 
             var name = element('sceneSelect').value;
@@ -631,29 +635,55 @@ var rtdt_ui_browser = (function () {
             if (!factory)
                 throw new Error('Unknown scene: ' + name);
 
+            var assetPath='img/earthmap1k.jpg';
+            var resolved={files:{},records:[]};
+            if(name==='earth') {
+
+                var model={assets:{texture:[{path:assetPath,required:false}]},objects:[]};
+                show_scene_assets([{kind:'image',path:assetPath,required:false,status:'loading'}]);
+                status('sceneStatus','Downloading Earth texture…','info');
+                resolved=await rtdt_scene_assets.resolve(model,'builtin.scene');
+                if(token!==scene_load_token)return false;
+            }
             initRaytracer(Number(element('renderWidth').value),
                 Number(element('renderHeight').value));
-            factory();
+            if(resolved.files['image:'+assetPath]) {
 
+                RtDtState.scene.PPM[assetPath]=resolved.files['image:'+assetPath];
+                images[assetPath]=resolved.files['image:'+assetPath];
+            }
+            factory();
             if (!RtDtState.scene.o || !RtDtState.scene.o.s)
                 throw new Error('Scene did not create a group of shapes.');
 
             scene_loaded = true;
             reset_phy_import();
-            ++scene_load_token;
             reset_bvh_status();
             var phyFileControl = element('phyFile');
             if (phyFileControl) phyFileControl.value = '';
             viewport_meta(WIDTH + ' × ' + HEIGHT + ' · ' + name);
-            show_scene_assets(name === 'earth' ? [{kind:'image',path:'img/earthmap1k.jpg',required:false}] : [],
+            show_scene_assets(resolved.records,
                 'Built-in scene: no external OBJ mesh or texture required.');
             workflow(1);
-            pixels = null;
-            status('mainStatus', 'Scene loaded: ' + name + '. Ready to render.', 'success');
+            var message='Scene loaded: '+name+'. Ready to render.';
+            if(name==='earth'&&!resolved.files['image:'+assetPath])
+                message='Earth texture unavailable; using checkerboard fallback.';
+            status('sceneStatus',message,'success');
+            status('mainStatus',message,'success');
             refresh_objects();
+            return true;
         } catch (error) {
 
-            status('mainStatus', error.message, 'error');
+            if(token===scene_load_token) {
+
+                scene_loaded=false;
+                if(element('sceneSelect').value==='earth')
+                    show_scene_assets([{kind:'image',path:'img/earthmap1k.jpg',
+                        required:false,status:'missing',error:error.message}]);
+                status('sceneStatus',error.message,'error');
+                status('mainStatus',error.message,'error');
+            }
+            return false;
         }
     }
 
