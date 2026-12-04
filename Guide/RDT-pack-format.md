@@ -99,57 +99,48 @@ file**. Pack-level assets are relative to the `.rdt` file itself.
 
 ### Default asset registries
 
-Optionally declare directories containing shared scenes, meshes, textures or
-animations. These are **relative to the directory containing the .rdt file**.
+Optionally declare shared directories for scenes, meshes, textures and
+animations. Both `registries` and `defaultRegistries` contain directories
+relative to the directory containing the .rdt file.
 
 ```json
 {
   "version": 1,
   "scene": "studio.scene",
-  "registries": ["assets", "shared/materials"],
+  "registries": ["project-assets"],
+  "defaultRegistries": ["assets/shared", "assets/bundled"],
   "render": {"width": 800, "height": 450},
   "output": {"destination": "file", "path": "render.png"}
 }
 ```
 
-RtDt first tries a reference in its ordinary location (scene-relative for
-scene dependencies, pack-relative for pack dependencies). If the file is
-missing, it searches each configured registry directory in the declared order.
-For example, `studio.scene` can refer to `rocket.obj`; the loader tries
-`rocket.obj` beside the scene, then `assets/rocket.obj`, then
-`shared/materials/rocket.obj`. Duplicate basenames in different folders are
-not a problem when a path resolves exactly.
+RtDt searches for each reference in this order:
 
-`registries` is an array of at most 16 unique directory names.
-Directories must be relative, use forward slashes, and must not contain
-`..`, absolute paths or URLs. Absent `registries` means no fallback.
-A registry is a path-search configuration, **not** an executable plugin list.
-Only referenced files are read; registry directories are not recursively
-loaded or executed. Node uses the same fallback search during CLI execution
-and pack linting.
+1. Its original location (scene-relative for scene dependencies,
+   pack-relative for pack dependencies).
+2. Directories in `registries`, in the declared order.
+3. Directories in `defaultRegistries`, in the declared order.
 
-In the WebApp, selecting a local folder automatically indexes its files,
-retaining in-memory `File` references and relative names. Selecting a
-folder does not upload its contents. Hosted packs search the same directory
-paths on their static host; those files must actually be deployed there.
+The first existing file wins. For example, a reference to `rocket.obj`
+is tried beside the scene, then in `project-assets`, `assets/shared`,
+and `assets/bundled`. Duplicate roots across the two arrays are searched
+only once. Identical basenames in separate folders do not prevent exact
+path resolution.
 
-### Default asset registries
+Each optional array accepts up to 16 unique directory names. Roots must
+use safe relative paths with forward slashes, inside the pack folder;
+absolute paths, parent traversal and URL roots are not supported. When
+both arrays are absent, no registry fallback is applied. Existing packs
+using only `registries` retain their previous behaviour.
 
-A pack can define directories searched when a referenced scene, mesh, texture or animation is not found at its normal relative location:
+Registries configure path lookup, not executable plugins. Only referenced
+files are read; directories are not recursively loaded or executed. Node
+uses the same search order for CLI execution and pack linting.
 
-```json
-{
-  "version": 1,
-  "scene": "orbit.scene",
-  "registries": ["project-assets"],
-  "defaultRegistries": ["assets/shared", "assets/bundled"],
-  "output": {"destination": "file", "path": "orbit.png", "format": "png"}
-}
-```
-
-Resolution checks the original scene-relative (or pack-relative) reference first, then the roots in `registries` in order, then the roots in `defaultRegistries` in order. The first existing file is used. Duplicate roots across the two arrays are searched only once. All registry roots must be safe relative directories **inside the selected pack folder**; absolute paths, `..` traversal and URL roots are not accepted. The browser can only use files explicitly provided by the folder selector or hosted with the pack. There is no implicit access to arbitrary local folders or remote sites.
-
-`defaultRegistries` is optional, so existing .rdt packs keep their previous behaviour. This is a fallback search facility, not a mechanism for replacing asset declarations in `.scene` files.
+In the WebApp, selecting a local folder indexes its files using in-memory
+`File` references and relative names, without uploading them. Hosted packs
+search files actually deployed with the pack. Neither mechanism grants
+implicit access to arbitrary local directories or remote sites.
 
 ### Render block
 
