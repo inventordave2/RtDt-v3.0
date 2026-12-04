@@ -710,7 +710,7 @@ var rtdt_ui_browser = (function () {
             if (!isFinite(t) || t < 0)
                 throw new Error('Time must be a nonnegative number.');
             if (!phy_animator)
-                phy_animator = rtdt_aetherore.create_animator(phy_model, phy_bindings());
+                phy_animator = rtdt_aetherore.create_animator(phy_model, phy_bindings(), {sceneState:RtDtState.scene});
             phy_animator.at(t);
             pixels = null;
             workflow(2);
@@ -754,14 +754,16 @@ var rtdt_ui_browser = (function () {
         if (running)
             throw new Error('Stop rendering before loading .phy.');
         var model = rtdt_aetherore.parse_phy(source);
-        var animator = rtdt_aetherore.create_animator(model, phy_bindings());
+        var animator = rtdt_aetherore.create_animator(model, phy_bindings(), {sceneState:RtDtState.scene});
         phy_model = model;
         phy_animator = animator;
         if (model.timeline && model.timeline.duration)
             element('phyEndTime').value = String(model.timeline.duration);
         element('phyTime').value = '0';
         apply_phy();
-        var tracks = model.objects || [], formulaCount = 0, keyframeCount = 0, lastTime = 0;
+        var tracks = (model.objects || []).slice();
+        if(model.camera)tracks.push({motion:model.camera});
+        var formulaCount = 0, keyframeCount = 0, lastTime = 0;
         tracks.forEach(function (track) {
 
             Object.keys(track.motion || {}).forEach(function (channel) {
@@ -782,7 +784,7 @@ var rtdt_ui_browser = (function () {
         if (duration > 0) element('phyEndTime').value = String(duration);
         element('phyExportStart').value = '0';
         element('phyExportEnd').value = String(Math.max(0,Math.round(duration * fps)-1));
-        var summary = tracks.length + ' object track(s) · ' + formulaCount +
+        var summary = (model.objects||[]).length + ' object track(s) · '+(model.camera?'1 camera track · ':'') + formulaCount +
             ' formula channel(s) · ' + keyframeCount + ' keyframed channel(s) · ' +
             fps + ' FPS' + (duration > 0 ? ' · ' + duration + ' s' : '');
         phy_import_indicator('✓ AetherOre animation loaded: ' + filename,
@@ -1173,13 +1175,10 @@ var rtdt_ui_browser = (function () {
                 (from.x === to.x && from.y === to.y && from.z === to.z))
                 throw new Error('Invalid camera position or field of view');
 
-            var up = vector(0, 1, 0);
-            var direction = normalize(subtract(to, from));
-            if (Math.abs(direction.y) > 0.999)
-                up = vector(0, 0, 1);
+
 
             RtDtState.scene.c = new camera(WIDTH, HEIGHT, fov * Math.PI / 180);
-            RtDtState.scene.c.setCTransform(view_transform(from, to, up));
+            RtDtState.scene.c.setCTransform(view_transform(from, to));
             pixels=null;
             status('mainStatus', 'Camera updated. Render to see the new view.', 'success');
             close_dialog('cameraModal');
