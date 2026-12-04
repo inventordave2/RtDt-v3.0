@@ -149,7 +149,7 @@ var rtdt_ui_browser = (function () {
         var depth = Number(element('renderQuality').value);
         var start = Number(element('phyExportStart').value);
         var end = Number(element('phyExportEnd').value);
-        var fps = packFpsOverride || (phy_model.timeline && phy_model.timeline.fps) || 24;
+        var fps = rtdt_job.animation_fps(phy_model,packFpsOverride);
         var destination = element('phyExportDestination').value;
         if(preview) {
 
@@ -286,7 +286,7 @@ var rtdt_ui_browser = (function () {
             status('phyStatus', 'Load a .phy file before stepping frames.', 'error');
             return;
         }
-        var fps = phy_model.timeline && phy_model.timeline.fps || 30;
+        var fps = rtdt_job.animation_fps(phy_model,packFpsOverride);
         var current = Number(element('phyTime').value);
         if (!isFinite(current) || current < 0) current = 0;
         var frame = Math.max(0, Math.round(current * fps) + direction);
@@ -779,7 +779,7 @@ var rtdt_ui_browser = (function () {
                 }
             });
         });
-        var fps = model.timeline && model.timeline.fps || 30;
+        var fps = rtdt_job.animation_fps(model,packFpsOverride);
         var duration = model.timeline && model.timeline.duration || lastTime;
         if (duration > 0) element('phyEndTime').value = String(duration);
         element('phyExportStart').value = '0';
