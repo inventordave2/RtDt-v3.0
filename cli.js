@@ -162,7 +162,7 @@ OPTIONS:
   --scene-file FILE   JSON/YAML v1 .scene/.scene.yaml file and assets
   --job FILE          Execute a validated .rdt v1 pack manifest
   --lint-pack FILE   Validate a .rdt pack and all referenced files without rendering
-  --stitch MANIFEST.json OUTPUT.mp4 [FFMPEG_EXECUTABLE]  Optional FFmpeg postprocess
+  --stitch MANIFEST.json OUTPUT [FFMPEG_EXECUTABLE] [--profile quality|compatible|lossless]  Optional FFmpeg postprocess
   --phy FILE          Load .phy v1 (JSON or supported YAML; default 24 FPS)
   --time SECONDS      Evaluate .phy at time t
   --frame INDEX       Evaluate .phy at frame INDEX (using timeline fps)
@@ -654,10 +654,19 @@ async function main() {
 
         if (process.argv[2] === '--stitch') {
 
-            if(process.argv.length!==5&&process.argv.length!==6)
-                throw new Error('Usage: node cli.js --stitch MANIFEST.json OUTPUT.mp4 [FFMPEG_EXECUTABLE]');
+            var videoArgs=process.argv.slice(5),profile='quality',executable;
+            if(videoArgs.indexOf('--profile')>=0) {
+
+                var profileIndex=videoArgs.indexOf('--profile');
+                profile=videoArgs[profileIndex+1];
+                if(!profile)throw new Error('--profile requires a value');
+                videoArgs.splice(profileIndex,2);
+            }
+            if(videoArgs.length===1)executable=videoArgs[0];
+            if(process.argv.length<5||videoArgs.length>1)
+                throw new Error('Usage: node cli.js --stitch MANIFEST.json OUTPUT [FFMPEG_EXECUTABLE] [--profile quality|compatible|lossless]');
             var video=require('./rtdt_animation_video_node').stitch(
-                process.argv[3],process.argv[4],process.argv[5]);
+                process.argv[3],process.argv[4],executable,profile);
             console.log('Animation video written: '+video);
             return;
         }
