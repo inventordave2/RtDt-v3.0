@@ -880,13 +880,27 @@
         .sidebar button,.studio-timeline button,.rtdt-render-main button {box-shadow:0 2px 5px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.16);font-weight:600}
         .rtdt-menubar .rtdt-menu-toggle {border-radius:999px;background:#30435c;margin:0 2px}
         @media(max-width:900px){.rtdt-preview canvas {max-height:none}}
+
+        /* Compact mascot-led studio identity; original artwork is unchanged. */
+        header.studio-brand {display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:14px;padding:6px 16px;min-height:72px;background:linear-gradient(110deg,#101b30,#273951 65%,#18273d);border-bottom:0}
+        .studio-brand-mascots {display:block;object-fit:contain;background:#101b30;border:1px solid #526c88;border-radius:12px;flex:none}
+        header.studio-brand .rtdt-wordmark {font-size:36px;line-height:1;letter-spacing:-.065em;margin:0;color:#f7faff;text-shadow:0 2px 12px #4c86ae}
+        .studio-brand-name {flex:none}
+        .studio-brand-name p {font-size:10px;letter-spacing:.035em;color:#a8d8ea;margin-top:3px}
+        .studio-brand-description {border-left:1px solid #53647a;padding-left:15px;min-width:0}
+        .studio-brand-description strong {display:block;font-size:15px;font-weight:600;color:#eaf4ff}
+        .studio-brand-description span {display:block;font-size:11px;color:#bccce0;margin-top:3px}
+        .studio-brand-version {margin-left:auto;border:1px solid #607994;border-radius:999px;padding:4px 12px;color:#d5eaff;font-size:11px}
+        @media(max-width:600px){header.studio-brand {gap:9px;padding:5px 9px}.studio-brand-mascots {width:84px;height:48px}.studio-brand-description {display:none}header.studio-brand .rtdt-wordmark {font-size:29px}}
 	</style>
 </head>
 <body>
 
-<header>
-	<h1 class="rtdt-wordmark">RtDt<span class="rtdt-wordmark-dot">.</span></h1>
-	<p class="rtdt-tagline">Raytracer, for Node.js and Web UI. Animation &amp; Physics support included.</p>
+<header class="studio-brand">
+    <img class="studio-brand-mascots" src="img/rtdt-robots-readme.jpg" alt="RtDt rainbow robot mascots" width="118" height="58">
+    <div class="studio-brand-name"><h1 class="rtdt-wordmark">RtDt<span class="rtdt-wordmark-dot">.</span></h1><p>Raytracing · Direct tracing</p></div>
+    <div class="studio-brand-description"><strong>Rendering studio</strong><span>Geometry · Materials · Animation · Physics</span></div>
+    <span class="studio-brand-version">v3.0</span>
 </header>
 <div class="spectrum-bar" aria-hidden="true"><span class="spectrum-red"></span><span class="spectrum-orange"></span><span class="spectrum-yellow"></span><span class="spectrum-green"></span><span class="spectrum-blue"></span><span class="spectrum-violet"></span></div>
 
