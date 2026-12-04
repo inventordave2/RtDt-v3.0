@@ -6,7 +6,9 @@ const cp=require('child_process');
 
 function command(manifestFile,output,executable,profile) {
 
-    const manifestPath=path.resolve(manifestFile);
+    const source=path.resolve(manifestFile);
+    const manifestPath=fs.statSync(source).isDirectory()?
+        path.join(source,'manifest.json'):source;
     const directory=path.dirname(manifestPath);
     const model=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
     if(!model||model.version!==1||model.format!=='png'||
