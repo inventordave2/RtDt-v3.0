@@ -163,7 +163,7 @@ OPTIONS:
   --job FILE          Execute a validated .rdt v1 pack manifest
   --lint-pack FILE   Validate a .rdt pack and all referenced files without rendering
   --stitch MANIFEST.json OUTPUT.mp4 [FFMPEG_EXECUTABLE]  Optional FFmpeg postprocess
-  --phy FILE          Load .phy animation file (JSON version 1)
+  --phy FILE          Load .phy v1 (JSON or supported YAML; default 24 FPS)
   --time SECONDS      Evaluate .phy at time t
   --frame INDEX       Evaluate .phy at frame INDEX (using timeline fps)
   --batch             Render a complete range of .phy animation frames
@@ -181,8 +181,7 @@ OPTIONS:
   --format FORMAT     png, jpg, jpeg, bmp, ppm (otherwise inferred from extension)
   --jpeg-quality N    JPEG compression quality 1..100 (default: 85)
   --bmp-palette NAME  rgb24, ansi256, c64, ansi16, html (default: rgb24)
-  --output-dir DIR    Create output directory automatically
-  --quality NUM       Render quality/samples (default: 1)
+  --quality NUM       Maximum recursive ray depth 1..20 (default: 1)
   --help              Show this help message
   --list-scenes       List available scenes
 
@@ -199,7 +198,7 @@ EXAMPLES:
   # Animate the first scene object at t = 1.5 seconds
   rtdt --scene scene1 --phy motion.phy --time 1.5
 
-  # High quality render (more samples)
+  # Increase reflection/refraction recursion depth
   rtdt --scene scene1 --quality 3 --output hires.jpg
 
 AVAILABLE SCENES:
@@ -541,7 +540,7 @@ async function renderScene() {
 			var bindings = rtdt_job.animation_bindings(RtDtState.scene);
 			if (cliConfig.phyFrame !== null && cliConfig.phyTime !== null)
 				throw new Error('Choose either --time or --frame, not both');
-			var fps = phy.timeline && phy.timeline.fps || 30;
+			var fps = rtdt_job.animation_fps(phy,cliConfig.batchFps);
 			var t = cliConfig.phyTime !== null ? cliConfig.phyTime :
 				(cliConfig.phyFrame !== null ? cliConfig.phyFrame / fps : 0);
 			batchAnimator = rtdt_aetherore.create_animator(phy, bindings, {sceneState:RtDtState.scene});
@@ -558,7 +557,7 @@ async function renderScene() {
                 throw new Error('--batch requires a scene animation or --phy FILE');
             if (cliConfig.phyFrame !== null || cliConfig.phyTime !== null)
                 throw new Error('Batch range uses --start-frame and --end-frame, not --time/--frame');
-            var frameRate = cliConfig.batchFps || (batchModel.timeline && batchModel.timeline.fps) || 24;
+            var frameRate = rtdt_job.animation_fps(batchModel,cliConfig.batchFps);
             var endFrame = cliConfig.endFrame === null ?
                 Math.round((batchModel.timeline && batchModel.timeline.duration || 0) * frameRate) - 1 :
                 cliConfig.endFrame;
