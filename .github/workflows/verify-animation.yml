@@ -8,6 +8,8 @@ on:
       - 'cli.js'
       - 'rtdt_aetherore.js'
       - 'rtdt_render_core.js'
+      - 'rtdt_world.js'
+      - 'rtdt_job.js'
       - 'rtdt_scene_format.js'
       - 'rtdt_scene_browser.js'
       - 'samples/orbit.scene'
@@ -145,6 +147,14 @@ jobs:
               '- Unique pixel frames: ' + distinct.size + '\n');
           console.log('Checked ' + count + ' PNG images; ' + distinct.size + ' unique pixel frames.');
           NODE
+
+      - name: Install optional video tools on the runner
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Encode and verify MP4 preview
         run: |
