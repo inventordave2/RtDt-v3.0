@@ -120,12 +120,56 @@ var rtdt_rgbap=(function () {
         }
         return bytes;
     }
+    /* Nearest-neighbour spatial sampling and exact normalized channel
+     * requantization. Never convert source channel integers to Number.
+     * Pack directly into the destination rather than allocating pixel objects.
+     */
+    function transform(image,options) {
+
+        options=options||{};
+        var header={width:options.width===undefined?image.width:options.width,
+            height:options.height===undefined?image.height:options.height,
+            channelBits:options.channelBits||image.channelBits,order:'RGB',
+            packing:'msb-first',encoding:'linear-unsigned-normalized',places:image.header.places};
+        var info=layout(header),integer=math_backend(image.portable);
+        var one=integer.from(1),two=integer.from(2);
+        var srcMax=image.info.depths.map(function(n){return integer.sub(integer.pow2(n),one);});
+        var dstMax=info.depths.map(function(n){return integer.sub(integer.pow2(n),one);});
+        var prefix='RTDT-RGBAP 1\n'+JSON.stringify(header)+'\n';
+        var bytes=new Uint8Array(prefix.length+info.length),at=prefix.length*8;
+        for(var i=0;i<prefix.length;i++) bytes[i]=prefix.charCodeAt(i);
+        for(var y=0;y<header.height;y++) {
+
+            var sy=Math.floor((y+0.5)*image.height/header.height);
+            for(var x=0;x<header.width;x++) {
+
+                var sx=Math.floor((x+0.5)*image.width/header.width);
+                var src=image.offset*8+(sy*image.width+sx)*image.info.stride;
+                for(var c=0;c<3;c++) {
+
+                    var v=read_channel(image,src,image.info.depths[c],integer);
+                    src+=image.info.depths[c];
+                    if(info.depths[c]!==image.info.depths[c]) {
+
+                        var q=integer.divmod(integer.mul(v,dstMax[c]),srcMax[c]);
+                        v=integer.cmp(integer.mul(q.r,two),srcMax[c])>=0?integer.add(q.q,one):q.q;
+                    }
+                    var bits=integer.binary(v),pad=info.depths[c]-bits.length;
+                    for(var j=0;j<info.depths[c];j++,at++) {
+
+                        if(j>=pad&&bits.charAt(j-pad)==='1') bytes[Math.floor(at/8)]|=1<<(7-at%8);
+                    }
+                }
+            }
+        }
+        return decode(bytes,{portable:image.portable});
+    }
     function pixels8(image) {
 
         var rgba=preview(image),pixels=[];
         for(var i=0;i<rgba.length;i+=4) pixels.push({r:rgba[i]/255,g:rgba[i+1]/255,b:rgba[i+2]/255});
         return pixels;
     }
-    return {decode:decode,encode:encode,pixel:pixel,preview:preview,pixels8:pixels8};
+    return {decode:decode,encode:encode,pixel:pixel,preview:preview,pixels8:pixels8,transform:transform};
 }());
 if(typeof module!=='undefined'&&module.exports) module.exports=rtdt_rgbap;
