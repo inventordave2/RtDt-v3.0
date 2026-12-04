@@ -8,7 +8,7 @@
     "channelBits": {
       "r": 24,
       "g": 24,
-      "b": 34
+      "b": 24
     }
   },
   "camera": {
