@@ -93,8 +93,21 @@ var rtdt_animation_preview_browser=(function() {
             count:function() { return urls.length; },
             download:function() {
 
-                if(!manifest)throw new Error('Complete the preview before downloading its ZIP');
-                var zip=rtdt_animation_export.zip_archive(files);
+                if(!urls.length)throw new Error('No rendered frames to download');
+                var entries=files;
+                if(!manifest) {
+
+                    var partial={version:1,format:'png',startFrame:0,endFrame:urls.length-1,
+                        fps:fps,width:options.width,height:options.height,partial:true,
+                        frames:files.map(function(file,index) {
+
+                            return {index:index,timeSeconds:index/fps,filename:file.name,
+                                bytes:file.bytes.length,crc32:rtdt_png.crc32(file.bytes)};
+                        })};
+                    entries=files.concat([{name:'manifest.json',
+                        bytes:new TextEncoder().encode(JSON.stringify(partial,null,2)+'\n')}]);
+                }
+                var zip=rtdt_animation_export.zip_archive(entries);
                 rtdt_image_io_browser.download_blob(new Blob([zip],{type:'application/zip'}),
                     'rtdt-animation-preview.zip');
             }
