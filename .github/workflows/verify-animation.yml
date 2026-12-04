@@ -19,6 +19,7 @@ on:
       - 'rtdt_animation_batch.js'
       - 'rtdt_animation_destination.js'
       - 'rtdt_animation_export.js'
+      - 'rtdt_animation_video_node.js'
       - 'rtdt_png.js'
       - 'tests/credential-store.test.js'
       - 'tests/cloud-uploads.test.js'
@@ -124,14 +125,15 @@ jobs:
               distinct.add(hash);
               if (first === null) first = hash;
               if (hash !== first) changed++;
-              frames.push({frame, filename:name, timeSeconds:frame/fps,
+              frames.push({index:frame, frame, filename:name, timeSeconds:frame/fps,
                   pixelSha256:hash, bytes:buffer.length});
           }
           assert.ok(distinct.size >= 3,
               'Only ' + distinct.size + ' unique frames; animation is not changing enough');
           assert.ok(changed >= count / 4,
               'Most images are identical to first frame; motion may not be applied');
-          const result = {revision:process.env.GITHUB_SHA, frameCount:count,
+          const result = {version:1,format:'png',startFrame:0,endFrame:count-1,
+              revision:process.env.GITHUB_SHA, frameCount:count,
               fps, width, height, uniqueFrames:distinct.size, frames};
           fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify(result,null,2)+'\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
@@ -146,10 +148,7 @@ jobs:
 
       - name: Encode and verify MP4 preview
         run: |
-          ffmpeg -hide_banner -loglevel error -y -framerate "$FRAME_RATE" \
-            -i "$OUTPUT_DIR/frame-%04d.png" \
-            -c:v libx264 -pix_fmt yuv420p -movflags +faststart \
-            renders/orbit-animation.mp4
+          node cli.js --stitch "$OUTPUT_DIR/manifest.json" renders/orbit-animation.mp4
           test -s renders/orbit-animation.mp4
           ffprobe -v error -select_streams v:0 -count_frames \
             -show_entries stream=nb_read_frames -of default=nokey=1:noprint_wrappers=1 \
