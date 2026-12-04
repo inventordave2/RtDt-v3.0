@@ -148,6 +148,33 @@ async function main() {
             return status && /Export complete/.test(status.textContent);
         });
 
+        // Playback now retains frames and replays without further raytracing.
+        await page.fill('#phyEndTime',String(2/manifest.fps));
+        await page.locator('#btnPlayPhy').click();
+        await page.waitForFunction(function () {
+
+            return /Animation complete: 2 retained frames/.test(
+                document.getElementById('phyPlaybackStatus').textContent);
+        },null,{timeout:60000});
+        await page.locator('#btnPausePreview').click();
+        await page.locator('#animationPreviewSeek').evaluate(function (node) {
+
+            node.value='0';
+            node.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        assert.match(await page.locator('#animationPreviewFrame').innerText(),/Frame 1 \/ 2/);
+        const previewDownload=page.waitForEvent('download',{timeout:60000});
+        await page.locator('#btnSavePreview').click();
+        const previewFile=path.join(temp,'preview.zip');
+        await (await previewDownload).saveAs(previewFile);
+        const previewZip=zip_files(fs.readFileSync(previewFile));
+        assert.deepEqual(Object.keys(previewZip).sort(),Object.keys(zip).sort());
+        for(const name of ['frame-0000.png','frame-0001.png']) {
+
+            assert.ok(previewZip[name].equals(zip[name]),'Preview and batch PNG must agree: '+name);
+        }
+        await page.locator('#btnClosePreview').click();
+
         // A cloud destination must not proceed without explicit account login.
         await page.selectOption('#phyExportDestination','dropbox');
         assert.equal(await page.locator('#phyCloudSettings').evaluate(function (node) {
