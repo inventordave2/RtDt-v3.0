@@ -799,6 +799,67 @@
             .rtdt-camera-dialog .rtdt-dialog-body,.rtdt-light-dialog .rtdt-dialog-body { padding:13px; }
             .rtdt-dialog-header,.modal-header { padding:14px; }
         }
+
+        /* Studio workspace: self-contained Bootstrap-inspired controls. */
+        body {background:#111b29;color:#e2ebf6;font-size:13px}
+        header {justify-content:flex-start;padding:8px 18px;background:#172538}
+        .spectrum-bar {height:4px;display:flex;background:none}
+        .spectrum-bar span {display:block;flex:1}
+        .rtdt-menubar {background:#202e41}
+        .container {max-width:none;padding:10px}
+        .layout {display:grid;grid-template-columns:248px minmax(0,1fr) 258px;gap:10px;align-items:start}
+        .layout>.sidebar,.layout>.main,.studio-timeline {background:#202d40;border:1px solid #394c64;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);color:#e2ebf6;padding:12px;min-width:0}
+        .layout>.sidebar {position:static;grid-column:1;width:auto;max-height:calc(100vh - 285px);overflow:auto}
+        .layout>.main {grid-column:2;min-height:0;width:auto}
+        .layout>.studio-inspector {grid-column:3;grid-row:1}
+        .studio-timeline {grid-column:1/-1}
+        .studio-heading,.studio-timeline h2,.rtdt-preview-title h2,.sidebar .section h3 {color:#f1f6ff;font-size:15px;margin:0 0 9px}
+        .sidebar .section,.rtdt-render-toolbar,.rtdt-dependencies,.rtdt-bvh-status {background:#28394e;border:1px solid #41546d;border-radius:10px;padding:10px}
+        .sidebar .section h3 {font-size:13px;margin-bottom:7px}
+        .sidebar .section {margin-bottom:8px}
+        .studio-timeline-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+        .studio-timeline-heading span,.rtdt-caption,.rtdt-preview-meta,.rtdt-render-hint,.rtdt-workflow-intro,.rtdt-workflow-intro span,.rtdt-dependencies p,.rtdt-dependencies strong,.rtdt-asset-heading,.rtdt-animation-tools summary,.rtdt-render-settings summary,.sidebar label,.studio-timeline label,.rtdt-selected-filename {color:#c1d2e6}
+        .sidebar a {color:#86caff}
+        .sidebar .control-group,.studio-timeline .control-group {margin-bottom:7px}
+        .sidebar input,.sidebar select,.studio-timeline input,.studio-timeline select {border-radius:18px;min-height:32px;padding:6px 10px}
+        button,.section button,.rtdt-render-main button,.rtdt-dialog-footer .rtdt-btn,.rtdt-light-presets button,.rtdt-menubar .rtdt-menu-toggle {border-radius:999px;min-height:30px;padding:6px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.24);font-size:12px}
+        .sidebar button,.studio-timeline button {margin-top:5px}
+        .sidebar button,.studio-timeline button,.rtdt-render-main button {background:#0d6efd;border-color:#3988ff;color:white}
+        #btnQuickPreview,#btnLoadScene,#btnRender {background:#198754;border-color:#37ac79;color:white}
+        #btnDownload,#btnExportPhy,#btnSavePreview,#btnOpenPhyFile,#btnPlayPhy {background:#7952b3;border-color:#a17bd8;color:white}
+        #btnAbort,#btnStopPhy,#btnCancelExportPhy {background:#dc3545;border-color:#ef6470;color:white}
+        .sidebar button:hover,.studio-timeline button:hover,.rtdt-render-main button:hover {filter:brightness(1.12)}
+        .sidebar button:disabled,.studio-timeline button:disabled,.rtdt-render-main button:disabled {background:#435165;color:#bac5d2;border-color:#566479;filter:none;box-shadow:none}
+        .sidebar .rtdt-collapsible>summary {background:#28394e;color:#dbe8f8}
+        .rtdt-preview {background:#0b1320;border-radius:12px;min-height:200px;padding:8px;flex-direction:column}
+        .rtdt-preview canvas {max-height:calc(100vh - 410px);max-width:100%;object-fit:contain}
+        .rtdt-render-toolbar {margin-bottom:8px;padding:7px}
+        .rtdt-render-main {justify-content:space-between}
+        .rtdt-workflow {margin-bottom:8px;gap:4px}
+        .rtdt-workflow span {background:#28394e;color:#c1d2e6;border-color:#41546d}
+        .rtdt-workflow .is-active {background:#0d6efd;color:white;border-color:#3988ff}
+        .rtdt-workflow .is-done {background:#198754;color:white;border-color:#37ac79}
+        .studio-timeline .rtdt-animation-tools {margin:4px 0;border:0;padding:0}
+        .studio-time-row {display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+        .studio-time-row .control-group {flex:1;min-width:110px;margin:0}
+        .studio-time-row .rtdt-actions {display:flex;margin:0;gap:5px}
+        .studio-time-row button {width:auto;margin:0}
+        .studio-time-row .rtdt-caption,.studio-time-row .status {flex-basis:100%}
+        .studio-timeline .rtdt-phy-indicator {margin:4px 0;padding:6px 10px;border-radius:8px}
+        .studio-timeline .rtdt-batch-tools {margin-top:8px}
+        .studio-timeline #animationPreviewImage {max-height:40vh;object-fit:contain;margin:auto}
+        .studio-timeline #animationPreviewSeek {width:100%;accent-color:#0dcaf0}
+        .studio-timeline #animationPreviewPanel .rtdt-actions {display:flex;justify-content:center;flex-wrap:wrap}
+        .studio-timeline #animationPreviewPanel button {width:auto}
+        .studio-inspector .rtdt-render-settings {background:#28394e;padding:10px;border:1px solid #41546d;border-radius:10px;margin:8px 0}
+        .studio-inspector .rtdt-bvh-settings {border-color:#41546d}
+        .studio-inspector .rtdt-preset-row button {min-width:0;flex:1}
+        .studio-inspector .rtdt-field-row {gap:6px}
+        .modal-content button,.rtdt-help-dialog button {border-radius:999px}
+        .modal-content input:not([type=range]),.modal-content select {border-radius:18px}
+        @media(max-width:1100px) and (min-width:901px) {.layout {grid-template-columns:210px minmax(0,1fr) 220px}}
+        @media(max-width:900px) {.layout {display:flex;flex-direction:column}.layout>.sidebar,.layout>.main,.studio-timeline {width:100%;max-height:none}.layout>.main {order:-1}.rtdt-preview canvas {max-height:none}}
+
 	</style>
 </head>
 <body>
@@ -853,11 +914,11 @@
 		<div class="sidebar">
 			<!-- Scene Selection -->
 			<div class="section section-scene">
-				<h3>1 · Choose your scene</h3>
-                <div class="rtdt-workflow-intro">Quick play <span>Choose a sample → Preview</span></div>
+				<h3>Scene library</h3>
+                <div class="rtdt-workflow-intro">Featured samples</div>
                 <div class="control-group">
-                    <button type="button" id="btnQuickPreview" class="rtdt-action-primary">Load &amp; preview selected scene</button>
-                    <p class="rtdt-caption">Automatically loads declared assets and renders a small 160 × 90 preview. For full resolution, use Load scene and the render settings.</p>
+                    <button type="button" id="btnQuickPreview" class="rtdt-action-primary">▶ Load &amp; preview selected scene</button>
+                    <p class="rtdt-caption" title="Loads declared assets and renders a 160 × 90 preview. Use render settings for full resolution.">160 × 90 quick preview ⓘ</p>
                     <button type="button" id="btnQuickAP">Play scientific AP sample</button>
                     <button type="button" id="btnQuickFolder">Open project folder…</button>
                     <a href="Guide/Sample-scenes.md" target="_blank" rel="noopener">Sample recipes &amp; Node.js commands</a>
@@ -949,20 +1010,78 @@
                     </div>
                 <button id="btnOpenImport" type="button" class="btn-secondary">Browse all files…</button><button id="btnOpenImage" type="button" class="btn-secondary">Material settings…</button></details>
                 <input type="file" id="phyFile" accept=".phy,application/json" style="display:none" aria-label="Legacy local physics file">
-                <div id="phyImportIndicator" class="rtdt-phy-indicator" role="status" aria-live="polite" aria-atomic="true">
+                <div id="sceneStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
+
+			</div>
+			
+		</div><!-- End sidebar -->
+		<!-- Main Canvas Area -->
+		<div class="main">
+            <div class="rtdt-preview-title"><h2>Render viewport</h2><span id="viewportMeta" class="rtdt-preview-meta">800 × 600 · no scene loaded</span></div>
+            <div class="rtdt-render-toolbar"><div class="rtdt-render-main"><button id="btnRender" class="rtdt-action-primary" type="button">▶ Start render</button><button id="btnAbort" class="btn-secondary" type="button" style="display:none;">Stop render</button><span class="rtdt-render-hint">Runs locally in your browser</span></div><progress id="renderProgress" class="rtdt-progress" max="100" value="0" aria-label="Render progress" style="display:none;"></progress><div id="renderStatus" class="status" role="status" aria-live="polite" style="display:none;"></div></div>
+<div id="workflowSteps" class="rtdt-workflow" aria-label="Workflow status"><span class="is-active">1 · Load scene</span><span>2 · Set pose</span><span>3 · Render</span><span>4 · Export</span></div>
+            <div class="rtdt-preview"><canvas id="canvas" width="800" height="600" aria-label="RtDt rendered image"></canvas><canvas id="rgbapCanvas" hidden aria-label="RGBAP image preview" style="display:none;image-rendering:pixelated;cursor:crosshair"></canvas><p id="rgbapPixel" role="status" style="overflow-wrap:anywhere"></p></div>
+            <div id="mainStatus" class="status info" role="status" aria-live="polite" style="display: none;"></div>
+            <p class="rtdt-caption rtdt-shortcuts-note">Shortcuts: R render · S stop · ? help</p>
+		</div>
+        <aside class="sidebar studio-inspector" aria-label="Scene inspector"><h2 class="studio-heading">Inspector</h2>
+        <div class="section"><h3>Objects &amp; materials</h3><button type="button" onclick="document.getElementById('btnOpenImage').click()">Material settings…</button><button type="button" onclick="document.querySelector('[data-menu-action=select-shape]').click()">Select object…</button></div>
+        			<!-- Camera Controls -->
+            <div class="section section-camera">
+                <h3>Camera</h3>
+                <p class="rtdt-caption">Set your viewpoint or sample a flightpath.</p>
+                <button id="btnOpenCamera" type="button">Camera &amp; flightpath…</button>
+            </div>
+			
+			<details class="section section-light rtdt-collapsible"><summary>Lighting</summary><p class="rtdt-caption">Configure the current scene light.</p><button id="btnOpenLights" type="button">Light colour settings…</button></details>
+			<details class="section section-files rtdt-collapsible"><summary>Export image</summary><label for="exportFormat">Image format</label><select id="exportFormat"><option value="png">PNG (default)</option><option value="jpeg">JPEG</option><option value="bmp">BMP — RGB 24-bit (true colour)</option><option value="c64">BMP — C64 indexed</option><option value="ansi256">BMP — ANSI256 indexed</option><option value="gray8">BMP — grayscale</option><option value="ppm">PPM (P3 — legacy)</option></select><button id="btnDownload" type="button">Export rendered image</button><p class="rtdt-caption">PNG, JPEG and 24-bit RGB BMP are the primary formats. Indexed BMP and PPM remain available.</p></details><input type="file" id="objFile" accept=".obj" style="display:none" aria-label="Legacy local OBJ file"><button id="btnShowKeyboard" type="button" style="display:none">Keyboard shortcuts</button>
+<details class="rtdt-render-settings"><summary>Resolution and quality</summary><div class="rtdt-render-settings-inner"><p class="rtdt-caption">Quick resolution presets</p>
+                <div class="rtdt-preset-row"><button type="button" data-render-size="160x90">Preview</button><button type="button" data-render-size="400x225">Medium</button><button type="button" data-render-size="800x600">Full</button></div>
+                <div class="rtdt-field-row"><div class="control-group">
+					<label for="renderWidth">Width (px):</label>
+					<input type="number" id="renderWidth" value="800" min="10" max="4000">
+				</div>
+				<div class="control-group">
+					<label for="renderHeight">Height (px):</label>
+					<input type="number" id="renderHeight" value="600" min="10" max="4000">
+				</div></div>
+				<div class="control-group">
+					<label for="renderQuality">Max ray recursion depth:</label>
+					<input type="number" id="renderQuality" value="1" min="1" max="20">
+				</div><div class="rtdt-bvh-settings">
+ <label for="bvhThreshold">BVH subdivision threshold <span title="Bounding Volume Hierarchy: number of child shapes at which a group is eligible for spatial subdivision.">ⓘ</span></label>
+ <p class="rtdt-caption" title="Bounding Volume Hierarchy groups geometry for faster intersection tests. Lower thresholds create more subgroups.">Spatial optimisation ⓘ</p>
+ <div class="rtdt-field-row"><div class="control-group"><input type="number" id="bvhThreshold" value="8" min="2" step="1" aria-describedby="bvhExplanation"><p id="bvhExplanation" class="rtdt-caption">Try 8 for a mesh-heavy scene; measure render times to tune.</p></div><div class="control-group"><button id="btnBVH" type="button">Optimise BVH</button></div></div>
+ <div id="bvhStatus" class="rtdt-bvh-status" role="status" aria-live="polite">Not optimised for this scene.</div>
+ </div></div></details><details class="section rtdt-collapsible"><summary>Scientific AP rendering (experimental)</summary>
+<label for="apSceneFile">AP scene file</label>
+<input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
+<button type="button" id="apRenderButton">Render scientific scene</button>
+<button type="button" id="apSampleButton" data-scene-path="samples/ap-scientific.scene">Render scientific sample</button>
+<p id="apRenderStatus" role="status"></p>
+<label for="rgbapFile">Open RGBAP image</label>
+<input id="rgbapFile" type="file" accept=".rgbap,.rgbp">
+<label for="rgbapExportFormat">Export viewed image</label>
+<select id="rgbapExportFormat"><option value="rgbap">RGBAP (original precision)</option><option value="png">PNG (8-bit channels)</option><option value="jpeg">JPEG (lossy)</option><option value="bmp">BMP (24-bit)</option></select>
+<button type="button" id="rgbapExport" disabled>Export viewed image</button>
+<button type="button" id="rgbapClose" disabled>Return to native viewport</button>
+<p class="rtdt-caption">Click a preview pixel to inspect its exact stored RGB integers. Preview and conventional exports reduce channel precision; the original file is preserved.</p>
+</details>
+</aside>
+        <section class="studio-timeline" aria-label="Animation workspace"><div class="studio-timeline-heading"><h2>Animation timeline</h2><span> AetherOre · physics &amp; motion</span></div>                <div id="phyImportIndicator" class="rtdt-phy-indicator" role="status" aria-live="polite" aria-atomic="true">
                     <strong>○ No AetherOre animation loaded</strong>
                     <small>Load a scene, then import a .phy animation. Its verified filename and timeline will appear here.</small>
                 </div>
-                <details class="rtdt-animation-tools">
-                    <summary>Animation timeline</summary>
-                    <div class="control-group">
+                <details class="rtdt-animation-tools" open>
+                    <summary>Timeline controls</summary>
+                    <div class="studio-time-row"><div class="control-group">
                         <label for="phyTime">Time (seconds)</label>
-                        <input type="number" id="phyTime" value="0" min="0" step="0.0333333333">
+                        <input type="number" id="phyTime" value="0" min="0" step="0.0416666667">
                     </div>
                     <div class="rtdt-actions"><button id="btnTimeBack" type="button">◀ Previous</button><button id="btnTimeForward" type="button">Next ▶</button></div>
                     <button id="btnApplyPhy" type="button">Apply pose at time</button><div class="rtdt-actions"><button id="btnPlayPhy" type="button">▶ Render &amp; play animation</button><button id="btnStopPhy" type="button" disabled>■ Stop generating</button></div><div class="control-group"><label for="phyEndTime">Playback end (seconds)</label><input type="number" id="phyEndTime" value="4" min="0.05" step="0.5"></div><p class="rtdt-caption">Render each pose once and retain its PNG frame for timed replay, scrubbing and ZIP download. Preview is session-local (128 MiB limit); use 160×90 for quick play or export to a folder for larger jobs.</p><div id="phyPlaybackStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
                     <div id="phyStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
-                    <details id="phyBatchTools" class="rtdt-batch-tools">
+                    </div><details id="phyBatchTools" class="rtdt-batch-tools">
                         <summary>Export animation frames</summary>
                         <p class="rtdt-caption">Render numbered PNG frames using the same shared renderer and PNG encoder as the Node CLI. Export a ZIP or choose a local folder where your browser supports it.</p>
                         <div class="rtdt-field-row">
@@ -989,44 +1108,6 @@
                         <p class="rtdt-caption">Uses the current render resolution and recursion depth. A ZIP is limited to 512 MiB; for large exports, choose a local folder or connect a cloud account. Cloud destinations upload each numbered PNG and the manifest.</p>
                     </details>
                 </details>
-                <div id="sceneStatus" class="status" role="status" aria-live="polite" style="display:none;"></div>
-
-			</div>
-			
-			<!-- Camera Controls -->
-            <div class="section section-camera">
-                <h3>2 · Camera</h3>
-                <p class="rtdt-caption">Set your viewpoint or sample a flightpath.</p>
-                <button id="btnOpenCamera" type="button">Camera &amp; flightpath settings…</button>
-            </div>
-			
-			<details class="section section-light rtdt-collapsible"><summary>3 · Lighting</summary><p class="rtdt-caption">Configure the current scene light.</p><button id="btnOpenLights" type="button">Light colour settings…</button></details>
-			<details class="section section-files rtdt-collapsible"><summary>4 · Export</summary><label for="exportFormat">Image format</label><select id="exportFormat"><option value="png">PNG (default)</option><option value="jpeg">JPEG</option><option value="bmp">BMP — RGB 24-bit (true colour)</option><option value="c64">BMP — C64 indexed</option><option value="ansi256">BMP — ANSI256 indexed</option><option value="gray8">BMP — grayscale</option><option value="ppm">PPM (P3 — legacy)</option></select><button id="btnDownload" type="button">Export rendered image</button><p class="rtdt-caption">PNG, JPEG and 24-bit RGB BMP are the primary formats. Indexed BMP and PPM remain available.</p></details><input type="file" id="objFile" accept=".obj" style="display:none" aria-label="Legacy local OBJ file"><button id="btnShowKeyboard" type="button" style="display:none">Keyboard shortcuts</button>
-		</div><!-- End sidebar -->
-		<!-- Main Canvas Area -->
-		<div class="main">
-            <div class="rtdt-preview-title"><h2>Render viewport</h2><span id="viewportMeta" class="rtdt-preview-meta">800 × 600 · no scene loaded</span></div>
-            <div class="rtdt-render-toolbar"><div class="rtdt-render-main"><button id="btnRender" class="rtdt-action-primary" type="button">Start render</button><button id="btnAbort" class="btn-secondary" type="button" style="display:none;">Stop render</button><span class="rtdt-render-hint">Runs locally in your browser</span></div><details class="rtdt-render-settings"><summary>Resolution and quality</summary><div class="rtdt-render-settings-inner"><p class="rtdt-caption">Quick resolution presets</p>
-                <div class="rtdt-preset-row"><button type="button" data-render-size="160x90">Preview</button><button type="button" data-render-size="400x225">Medium</button><button type="button" data-render-size="800x600">Full</button></div>
-                <div class="rtdt-field-row"><div class="control-group">
-					<label for="renderWidth">Width (px):</label>
-					<input type="number" id="renderWidth" value="800" min="10" max="4000">
-				</div>
-				<div class="control-group">
-					<label for="renderHeight">Height (px):</label>
-					<input type="number" id="renderHeight" value="600" min="10" max="4000">
-				</div></div>
-				<div class="control-group">
-					<label for="renderQuality">Max ray recursion depth:</label>
-					<input type="number" id="renderQuality" value="1" min="1" max="20">
-				</div><div class="rtdt-bvh-settings">
- <label for="bvhThreshold">BVH subdivision threshold <span title="Bounding Volume Hierarchy: number of child shapes at which a group is eligible for spatial subdivision.">ⓘ</span></label>
- <p class="rtdt-caption">BVH (Bounding Volume Hierarchy) speeds up ray intersection tests by grouping geometry. A group is divided when it has at least this many direct children. Lower values create more subgroups; higher values do less subdivision. For small scenes, optimisation may make no change.</p>
- <div class="rtdt-field-row"><div class="control-group"><input type="number" id="bvhThreshold" value="8" min="2" step="1" aria-describedby="bvhExplanation"><p id="bvhExplanation" class="rtdt-caption">Try 8 for a mesh-heavy scene; measure render times to tune.</p></div><div class="control-group"><button id="btnBVH" type="button">Optimise BVH</button></div></div>
- <div id="bvhStatus" class="rtdt-bvh-status" role="status" aria-live="polite">Not optimised for this scene.</div>
- </div></div></details><progress id="renderProgress" class="rtdt-progress" max="100" value="0" aria-label="Render progress" style="display:none;"></progress><div id="renderStatus" class="status" role="status" aria-live="polite" style="display:none;"></div></div>
-<div id="workflowSteps" class="rtdt-workflow" aria-label="Workflow status"><span class="is-active">1 · Load scene</span><span>2 · Set pose</span><span>3 · Render</span><span>4 · Export</span></div>
-            <div class="rtdt-preview"><canvas id="canvas" width="800" height="600" aria-label="RtDt rendered image"></canvas><canvas id="rgbapCanvas" hidden aria-label="RGBAP image preview" style="display:none;image-rendering:pixelated;cursor:crosshair"></canvas><p id="rgbapPixel" role="status" style="overflow-wrap:anywhere"></p></div>
             <section id="animationPreviewPanel" style="display:none;margin:12px 0" aria-label="Rendered animation player">
                 <h3>Rendered animation</h3>
                 <img id="animationPreviewImage" alt="Rendered animation frame" style="display:block;width:100%;height:auto;max-width:800px;image-rendering:auto">
@@ -1040,9 +1121,7 @@
                 </div>
                 <p class="rtdt-caption">Replay uses the stored images, not the raytracer. Save the ZIP before leaving this page.</p>
             </section>
-            <div id="mainStatus" class="status info" role="status" aria-live="polite" style="display: none;"></div>
-            <p class="rtdt-caption rtdt-shortcuts-note">Shortcuts: R render · S stop · ? help</p>
-		</div>
+</section>
 	</div>
 </div>
 
@@ -1256,21 +1335,7 @@
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
 <script src="rtdt_animation_preview_browser.js"></script>
-<script src="rtdt_ui_browser_20261118.js?v=scientific-export-20261204"></script>
-<details style="margin:1em"><summary>Scientific AP rendering (experimental)</summary>
-<label for="apSceneFile">AP scene file</label>
-<input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
-<button type="button" id="apRenderButton">Render scientific scene</button>
-<button type="button" id="apSampleButton" data-scene-path="samples/ap-scientific.scene">Render scientific sample</button>
-<p id="apRenderStatus" role="status"></p>
-<label for="rgbapFile">Open RGBAP image</label>
-<input id="rgbapFile" type="file" accept=".rgbap,.rgbp">
-<label for="rgbapExportFormat">Export viewed image</label>
-<select id="rgbapExportFormat"><option value="rgbap">RGBAP (original precision)</option><option value="png">PNG (8-bit channels)</option><option value="jpeg">JPEG (lossy)</option><option value="bmp">BMP (24-bit)</option></select>
-<button type="button" id="rgbapExport" disabled>Export viewed image</button>
-<button type="button" id="rgbapClose" disabled>Return to native viewport</button>
-<p class="rtdt-caption">Click a preview pixel to inspect its exact stored RGB integers. Preview and conventional exports reduce channel precision; the original file is preserved.</p>
-</details>
+<script src="rtdt_ui_browser_20261118.js?v=studio-20261204"></script>
 <script>
 function render_ap_scene_text(source) {
 
