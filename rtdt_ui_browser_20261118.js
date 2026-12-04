@@ -1750,6 +1750,61 @@ var rtdt_ui_browser = (function () {
         set_scene_source();
         bind('btnLoadScene', 'click', load_selected_scene);
         bind('btnQuickPreview','click',quick_preview);
+        function load_animation_sample(scene,physics) {
+
+            if(running||export_active)return;
+            element('sceneSource').value='repo';
+            set_scene_source();
+            element('sceneRepoSelect').value=scene;
+            update_sample_command();
+            set_resolution(160,90);
+            Promise.resolve(load_selected_scene()).then(function(ok) {
+
+                if(!ok)return;
+                return fetch(physics,{cache:'no-store'}).then(function(response) {
+
+                    if(!response.ok)throw new Error('Animation HTTP '+response.status);
+                    return response.text();
+                }).then(function(source) {
+
+                    use_phy_source(source,physics);
+                    var timeline=element('phyTime').closest('details');
+                    if(timeline)timeline.open=true;
+                    status('mainStatus','Animation sample ready. Select Render & play in the timeline.','success');
+                });
+            }).catch(function(error) {
+
+                status('mainStatus',error.message,'error');
+            });
+        }
+        bind('studioOrbitPreview','click',function() {
+
+            load_animation_sample('scene','samples/orbit/orbit-formula.phy');
+        });
+        bind('studioHeadPreview','click',function() {
+
+            load_animation_sample('lee-perry-smith-head','samples/lee-perry-smith-head/turntable.phy');
+        });
+        bind('studioZoom','change',function() {
+
+            var zoom=element('studioZoom').value;
+            ['canvas','rgbapCanvas'].forEach(function(id) {
+
+                var canvas=element(id);
+                if(zoom==='fit') {
+
+                    canvas.style.width='';
+                    canvas.style.maxWidth='';
+                    canvas.style.maxHeight='';
+                } else {
+
+                    canvas.style.width=(canvas.width*Number(zoom)/100)+'px';
+                    canvas.style.maxWidth='none';
+                    canvas.style.maxHeight='none';
+                }
+            });
+        });
+
         bind('btnQuickFolder','click',function() {
 
             element('sceneSource').value='local';
