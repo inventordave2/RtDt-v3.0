@@ -1430,6 +1430,21 @@ var rtdt_ui_browser = (function () {
 
     function download_image() {
 
+        if (typeof export_rgbap_view === 'function') {
+
+            try {
+
+                if (export_rgbap_view(element('exportFormat').value)) {
+
+                    status('mainStatus','Scientific preview export started. Original RGBAP precision retained.','success');
+                    return;
+                }
+            } catch (error) {
+
+                status('mainStatus',error.message,'error');
+                return;
+            }
+        }
         if (!pixels) {
 
             status('mainStatus', 'Render an image before exporting.', 'error');
