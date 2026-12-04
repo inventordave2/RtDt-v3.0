@@ -15,7 +15,6 @@ Save this as `example.scene`:
   "camera": {
     "from": [0, 3, -12],
     "to": [0, 0, 0],
-    "up": [0, 1, 0],
     "fov": 45
   },
   "light": {
@@ -31,9 +30,15 @@ Save this as `example.scene`:
 }
 ~~~
 
-The scene format supports camera position/target/up/FOV (FOV in degrees), a point light, the ray-miss background colour and an object array. Typical object types are `sphere`, `cube`, `plane` and `mesh`. Position, scale, colour and material fields control construction; material parameters include ambient/diffuse/specular, shininess, reflection, transparency and refractive index. Colours and light intensities are normalized RGB.
+The scene format supports camera position/target/up/FOV (FOV in degrees), a point light, the ray-miss background colour and an object array. Typical object types are `sphere`, `cube`, `plane` and `mesh`. Position, rotation, scale, shear, colour and material fields control construction; material parameters include ambient/diffuse/specular, shininess, reflection, transparency and refractive index. Colours and light intensities are normalized RGB.
 
-### Procedural surfaces
+### Transformations and camera orientation
+
+Object position, rotation (radians), scale and shear (xy, xz, yx, yz, zx, zy) are numerical vectors. The matrix is T × Rz × Ry × Rx × H × S, applied to homogeneous tuples as column vectors. Scaling therefore acts first. Defaults are identity; singular shear and zero scales are rejected. Both frontends use the existing matrix constructors, not duplicate geometry implementations.
+
+Camera from and to define a viewing axis. World +Y is the default vertical reference. Legacy up is an alias for referenceUp, not the actual orthogonal camera-up. Choose either referenceUp with optional roll (radians), or cameraUp explicitly perpendicular to forward (tolerance 1e-8). Conflicting definitions are rejected. A parallel reference selects the least-aligned Cartesian axis, ties X then Y then Z. Coincident eye and target are invalid. Camera FOV is in degrees. Orthographic projection and relational entity reference axes are not yet supported.
+
+### Procedural surfaces (legacy albedo field)
 
 An object may use a built-in procedural RGB surface map instead of an image
 texture. The generator is deterministic and produces a seamless, tileable map
@@ -88,7 +93,7 @@ For local browser scenes, select the `.scene` file and any associated dependenci
 
 ## Animation
 
-AetherOre `.phy` v1 documents contain a timeline (FPS/duration) and motion tracks for scene objects by ID/index. The shared engine applies poses at selected times, and the shared job batch pipeline produces frame PNGs plus `manifest.json`. Use a top-level [`.rdt` manifest](RDT-pack-format.md) to package `.scene`, `.phy`, output settings and additional assets.
+AetherOre `.phy` v1 documents contain a timeline (FPS/duration), motion tracks for scene objects by ID/index, and an optional camera track. See [AetherOre](AetherOre.md). The shared engine applies poses at selected times, and the shared job batch pipeline produces frame PNGs plus `manifest.json`. Use a top-level [`.rdt` manifest](RDT-pack-format.md) to package `.scene`, `.phy`, output settings and additional assets.
 
 ## Run and validate
 
@@ -106,3 +111,5 @@ See [pack creation](Scene-pack-creation.md), [sample scenes](Sample-scenes.md), 
 ## Limits
 
 Supported lighting is a point light; sampled soft area/sphere lights and normal/bump-map shading are not implemented. Procedural metal maps affect surface colour only; they do not add PBR roughness, environment reflections or conductor Fresnel. The provided Lee Perry-Smith sample is a geometry preview without the original photographic texture. This format is not a general-purpose executable script or full DCC/glTF interchange standard.
+
+Separate `.material` and `.surface` v1 documents are planned: material defines optical properties and colour maps; surface defines geometric/normal/displacement properties. Existing inline `surface` albedo generators retain legacy semantics. External material/surface document loading is not implemented.
