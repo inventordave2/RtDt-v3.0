@@ -1,0 +1,61 @@
+name: Render Cosmic Dance 800x600
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/render-cosmic-dance.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Validate pack and render all frames
+        run: |
+          node cli.js --lint-pack samples/metal-cosmic-dance.rdt
+          node cli.js --job samples/metal-cosmic-dance.rdt
+      - name: Verify sequence and independent frame
+        run: |
+          set -euo pipefail
+          node cli.js --scene-file samples/metal-cosmic-dance.scene --phy samples/metal-cosmic-dance.phy --frame 117 --width 800 --height 600 --quality 2 --output /tmp/cosmic-117.png
+          cmp /tmp/cosmic-117.png samples/renders/metal-cosmic-dance/frame-0117.png
+          node <<'NODE'
+          const fs=require('fs'),assert=require('assert'),crypto=require('crypto'),{PNG}=require('pngjs');
+          const dir='samples/renders/metal-cosmic-dance';
+          const m=JSON.parse(fs.readFileSync(dir+'/manifest.json'));
+          assert.equal(m.frames.length,240);
+          assert.equal(m.fps,24);
+          const hashes=new Set();
+          for(let i=0;i<240;i++) {
+            const f=m.frames[i];
+            assert.equal(f.index,i);
+            const p=PNG.sync.read(fs.readFileSync(dir+'/'+f.filename),{checkCRC:true});
+            assert.equal(p.width,800);assert.equal(p.height,600);
+            hashes.add(crypto.createHash('sha256').update(p.data).digest('hex'));
+          }
+          assert.equal(hashes.size,240);
+          console.log('Verified 240 unique 800x600 frames.');
+          NODE
+      - name: Encode MP4
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          mkdir -p renders
+          node cli.js --stitch samples/renders/metal-cosmic-dance/manifest.json renders/cosmic-dance.mp4
+          ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=width,height,nb_read_frames,avg_frame_rate,duration -of json renders/cosmic-dance.mp4 > renders/video-info.json
+          node -e "const s=require('./renders/video-info.json').streams[0];if(s.width!==800||s.height!==600||s.nb_read_frames!=='240'||s.avg_frame_rate!=='24/1'||Number(s.duration)!==10)throw Error(JSON.stringify(s));"
+          cp samples/renders/metal-cosmic-dance/manifest.json renders/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-dance-800x600-10s
+          path: renders/
+          if-no-files-found: error
+          retention-days: 14
