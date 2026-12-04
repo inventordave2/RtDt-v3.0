@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "Learning 02 — image texture and optical material",
+  "camera": {
+    "from": [
+      0,
+      1.5,
+      -6
+    ],
+    "to": [
+      0,
+      0,
+      0
+    ],
+    "fov": 45
+  },
+  "light": {
+    "position": [
+      -4,
+      6,
+      -5
+    ]
+  },
+  "background": [
+    0.06,
+    0.09,
+    0.17
+  ],
+  "objects": [
+    {
+      "type": "sphere",
+      "name": "Mapped sphere",
+      "texture": "learning/colour.ppm",
+      "material": {
+        "ambient": 0.2,
+        "diffuse": 0.8,
+        "specular": 0.3,
+        "shininess": 40
+      }
+    },
+    {
+      "type": "plane",
+      "position": [
+        0,
+        -1,
+        0
+      ],
+      "color": [
+        0.35,
+        0.35,
+        0.4
+      ],
+      "material": {
+        "specular": 0
+      }
+    }
+  ],
+  "assets": {
+    "texture": [
+      {
+        "path": "learning/colour.ppm",
+        "required": true
+      }
+    ]
+  }
+}
