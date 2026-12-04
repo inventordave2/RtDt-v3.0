@@ -509,6 +509,18 @@ async function renderScene() {
                 const available = typeof scenes === 'object' ? Object.keys(scenes).join(', ') : 'none';
                 throw new Error('Scene not found: ' + cliConfig.sceneName + '. Available: ' + available);
             }
+            if(cliConfig.sceneName==='earth') {
+
+                const assetPath='img/earthmap1k.jpg';
+                try {
+
+                    RtDtState.scene.PPM[assetPath]=sceneAssetNode.decode_image(
+                        path.join(repoRoot,assetPath),rtdt_image_io_browser);
+                } catch(error) {
+
+                    console.warn('Earth texture unavailable; using checkerboard fallback: '+error.message);
+                }
+            }
             scenes[cliConfig.sceneName]();
         }
 		
