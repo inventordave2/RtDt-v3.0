@@ -375,6 +375,26 @@ async function main() {
         await page.locator('#btnApplyLight').click();
         assert.match(await page.locator('#mainStatus').innerText(),/Point-light colour updated/);
 
+        // Built-in Earth resolves and applies its actual JPEG rather than a permanent loading badge.
+        await page.selectOption('#sceneSource','built-in');
+        await page.selectOption('#sceneSelect','earth');
+        await page.locator('#btnLoadScene').click();
+        await page.locator('#sceneDependencyList .rtdt-dep-loaded').waitFor({timeout:60000});
+        assert.match(await page.locator('#sceneDependencyList').innerText(),/Loaded · Optional texture/);
+        assert.ok(await page.evaluate(function() {
+
+            const image=RtDtState.scene.PPM['img/earthmap1k.jpg'];
+            return image&&image.width>0&&image.height>0&&image.data.length===image.width*image.height*3;
+        }),'Earth texture was not decoded');
+        await page.route('**/img/earthmap1k.jpg',function(route) {
+
+            return route.fulfill({status:404,body:'Not found'});
+        });
+        await page.locator('#btnLoadScene').click();
+        await page.locator('#sceneDependencyList .rtdt-dep-missing').waitFor({timeout:60000});
+        assert.match(await page.locator('#mainStatus').innerText(),/checkerboard fallback/);
+        await page.unroute('**/img/earthmap1k.jpg');
+
         assert.deepEqual(pageErrors,[],'Browser runtime errors: '+pageErrors.join('; '));
         await context.close();
         console.log('Chromium: scene + hosted/local RDT packs + AetherOre ZIP and cloud gate passed');
