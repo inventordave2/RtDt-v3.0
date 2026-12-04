@@ -110,7 +110,39 @@ function test_cli_material() {
     }
 }
 
+function test_independent_duration() {
+
+    const points=[[0,0,0],[4,0,0],[4,2,0]];
+    const open=flight.create(points,{duration:8,fps:24,closed:false});
+    const faster=flight.create(points,{duration:8,fps:60,closed:false});
+    assert.equal(open.duration,8);
+    assert.deepEqual(Array.from(flight.sample_at(open,4)),points[1]);
+    assert.deepEqual(Array.from(flight.sample_at(open,8)),points[2]);
+    for(let t=0;t<=8;t+=0.125) {
+
+        flight.sample_at(open,t).forEach(function(value,axis) {
+
+            near(value,flight.sample_at(faster,t)[axis],1e-12);
+        });
+    }
+    assert.equal(flight.to_keyframes(open).length,193);
+    const closed=flight.create(points,{duration:8,fps:24,closed:true});
+    assert.deepEqual(Array.from(flight.sample_at(closed,8)),points[0]);
+    const fractional=flight.create(points,{duration:1.01,fps:24,closed:false});
+    const frames=flight.to_keyframes(fractional);
+    assert.equal(frames[frames.length-1].time,1.01);
+    assert.ok(frames.every(function(frame,index) {
+
+        return index===0||frame.time>frames[index-1].time;
+    }));
+    assert.throws(function() {
+
+        flight.create(points,{closed:false,cycles:2});
+    },/Open flightpaths/);
+}
+
 test_generic_path();
+test_independent_duration();
 test_mandelbrot_source();
 test_cli_material();
 console.log('Generic periodic flightpaths, AetherOre, Mandelbrot and CLI texture passed');
