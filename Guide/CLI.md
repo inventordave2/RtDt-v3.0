@@ -25,6 +25,14 @@ node cli.js --scene-file samples/orbit.scene --phy samples/orbit/orbit-formula.p
 
 AetherOre uses `.phy` timeline data and applies a selected pose via `--frame` or `--time`. A batch produces numbered PNGs and `manifest.json`. The CLI can also upload to Google Drive, Dropbox or OneDrive, provided the provider is configured and authenticated. See [cloud credentials](Cloud-credentials.md).
 
+## Optional video postprocessing
+
+~~~sh
+node cli.js --stitch renders/orbit/manifest.json orbit.mp4
+~~~
+
+Install FFmpeg separately with libx264 support, or supply its executable path as a final argument. This command reads a contiguous folder-export PNG sequence and its manifest, preserves source frames, refuses to overwrite existing video output, and produces H.264 MP4 (pads odd dimensions). ZIP sequences must be extracted first. Any other stitcher can consume the same numbered frames. See [AetherOre camera tracks](AetherOre.md).
+
 ## Reproducible .rdt packs
 
 ~~~sh
