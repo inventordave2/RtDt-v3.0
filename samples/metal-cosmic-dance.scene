@@ -185,7 +185,7 @@
   "assets": {
     "animation": [
       {
-        "path": "metal-cosmic-dance.phy",
+        "path": "metal-cosmic-dance/dance.phy",
         "required": true
       }
     ]

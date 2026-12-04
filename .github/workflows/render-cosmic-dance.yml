@@ -23,7 +23,7 @@ jobs:
       - name: Verify sequence and independent frame
         run: |
           set -euo pipefail
-          node cli.js --scene-file samples/metal-cosmic-dance.scene --phy samples/metal-cosmic-dance.phy --frame 117 --width 800 --height 600 --quality 2 --output /tmp/cosmic-117.png
+          node cli.js --scene-file samples/metal-cosmic-dance.scene --phy samples/metal-cosmic-dance/dance.phy --frame 117 --width 800 --height 600 --quality 2 --output /tmp/cosmic-117.png
           cmp /tmp/cosmic-117.png samples/renders/metal-cosmic-dance/frame-0117.png
           node <<'NODE'
           const fs=require('fs'),assert=require('assert'),crypto=require('crypto'),{PNG}=require('pngjs');

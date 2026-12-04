@@ -2,7 +2,7 @@
   "version": 1,
   "name": "Cosmic Dance — Four Metal Finishes",
   "scene": "metal-cosmic-dance.scene",
-  "phy": "metal-cosmic-dance.phy",
+  "phy": "metal-cosmic-dance/dance.phy",
   "render": {
     "width": 800,
     "height": 600,
