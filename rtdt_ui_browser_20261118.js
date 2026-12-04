@@ -1629,6 +1629,49 @@ var rtdt_ui_browser = (function () {
         }, false);
     }
 
+    function update_sample_command() {
+
+        var source=element('sceneSource').value,command='';
+        if(source==='repo') {
+
+            var selector=element('sceneRepoSelect');
+            var option=selector.options[selector.selectedIndex];
+            if(option) command='node cli.js --scene-file '+option.getAttribute('data-scene-path')+
+                ' --width 160 --height 90 --output preview.png';
+        } else if(source==='built-in') {
+
+            command='node cli.js --scene '+element('sceneSelect').value+
+                ' --width 160 --height 90 --output preview.png';
+        } else if(source==='pack') {
+
+            command=element('packSource').value==='repo'?
+                'node cli.js --job '+element('packRepoSelect').value:
+                'node cli.js --job path/to/project.rdt';
+        } else command='node cli.js --scene-file path/to/scene.scene --output preview.png';
+        element('sampleCliCommand').textContent=command;
+    }
+
+    function quick_preview() {
+
+        if(running||playback_active||export_active||element('btnQuickPreview').disabled) return;
+        var button=element('btnQuickPreview');
+        button.disabled=true;
+        if(element('sceneSource').value!=='pack') set_resolution(160,90);
+        Promise.resolve().then(load_selected_scene).then(function(ok) {
+
+            if(!ok) return;
+            var close=element('rgbapClose');
+            if(close&&!close.disabled) close.click();
+            start_render();
+        }).catch(function(error) {
+
+            status('sceneStatus',error.message,'error');
+        }).then(function() {
+
+            button.disabled=false;
+        });
+    }
+
     function initialise() {
 
         if (typeof rtdt_colour === 'undefined' || typeof initRaytracer !== 'function') {
@@ -1647,6 +1690,30 @@ var rtdt_ui_browser = (function () {
         workflow(0);
         set_scene_source();
         bind('btnLoadScene', 'click', load_selected_scene);
+        bind('btnQuickPreview','click',quick_preview);
+        bind('btnQuickFolder','click',function() {
+
+            element('sceneSource').value='local';
+            set_scene_source();
+            update_sample_command();
+            element('sceneLocalFolder').click();
+        });
+        bind('btnQuickAP','click',function() {
+
+            if(running||playback_active||export_active) return;
+            var button=element('apSampleButton');
+            if(button) {
+
+                var section=button.closest('details');
+                if(section) section.open=true;
+                button.click();
+            }
+        });
+        ['sceneSource','sceneRepoSelect','sceneSelect','packSource','packRepoSelect'].forEach(function(id) {
+
+            bind(id,'change',update_sample_command);
+        });
+        update_sample_command();
         bind('sceneSource', 'change', set_scene_source);
         bind('sceneLocalFolder','change',index_scene_folder);
         bind('packSource','change',set_pack_source);
