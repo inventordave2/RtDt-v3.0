@@ -1,8 +1,8 @@
-# RtDt — JavaScript raytracer for Node.js and the WebApp
+# RtDt-v3.0 — JavaScript raytracer for Node.js and WebView
 
 ![RtDt robot mascots at a floating rendering panel](img/rtdt-robots-readme.jpg)
 
-RtDt is a JavaScript raytracer with a Node.js command-line interface and a static browser WebApp. Both frontends use the same geometric/shading core, the shared `rtdt_job.js` execution API, AetherOre `.phy` animation, and PNG/PPM encoders. Browser display, file access and authentication remain platform adapters. The project is under active development.
+RtDt is a JavaScript raytracer with a Node.js command-line interface and a static browser WebApp. Both frontends use the same geometric/shading core, the shared `rtdt_job.js` execution API, AetherOre `.phy` animation, and PNG/PPM encoders. Browser display, file access and authentication remain platform adapters. The project is under active development. The software package version is 3.0.0; the independently versioned scene, physics and job-pack formats retain their own version numbers.
 
 Supported capabilities include primitives and OBJ triangle meshes, smooth per-corner normals and UV texture coordinates, a point light, shadows, reflection/refraction, BVH subdivision, declarative scene descriptions, `.rdt` job packs, and frame-by-frame animation.
 
@@ -19,9 +19,9 @@ python -m http.server 8000
 # Open http://localhost:8000/webapp.html
 ~~~
 
-Select a featured scene and click **Load repository scene**, then **Start render**. For a `.rdt` pack, select **RtDt pack (.rdt)** under Scene collection. Choose the hosted Orbit Studio pack or select a **local pack folder** containing the manifest and dependencies. A local scene can also be loaded separately with associated asset files.
+Select a featured scene and click **Load & preview selected scene** for a quick preview. Use **Load scene** and the render settings for full-resolution work. For a `.rdt` pack, select **RtDt pack (.rdt)** under Scene collection. Choose the hosted Orbit Studio pack or select a **local pack folder** containing the manifest and dependencies. A local scene can also be loaded separately with associated asset files.
 
-The WebApp renders to a canvas, exports still images, and exports AetherOre frame sequences to ZIP, a user-selected folder (where supported), or an authenticated cloud destination. Cloud logins and native folder permissions need provider/OS-specific verification; automated tests use mocks for those integrations.
+The WebApp renders to a canvas, exports still images, retains generated animation preview frames for replay and ZIP download, and exports AetherOre frame sequences to ZIP, a user-selected folder (where supported), or an authenticated cloud destination. Cloud logins and native folder permissions need provider/OS-specific verification; automated tests use mocks for those integrations.
 
 ## Run Node.js
 
