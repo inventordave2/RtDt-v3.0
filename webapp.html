@@ -1120,11 +1120,14 @@
       </div>
       <div class="rtdt-dialog-section">
         <h3>Flightpath sampler</h3>
-        <p class="rtdt-caption">Enter a JSON array of 3D camera positions. The shared flightpath API interpolates a <strong>looping</strong> curve, sampled at the chosen time. The look-at target and field of view above stay fixed.</p>
+        <p class="rtdt-caption">Enter a JSON array of 3D camera positions. The shared flightpath API interpolates an open or closed path over the chosen duration, independently of output FPS. The look-at target and field of view above stay fixed.</p>
+        <label for="cameraPathDuration">Flight duration (seconds)</label>
+        <input id="cameraPathDuration" type="number" min="0.01" step="0.1" value="8">
+        <label for="cameraPathClosed"><input id="cameraPathClosed" type="checkbox" checked> Close path (return to start)</label>
         <label for="cameraPathPoints">Path control points [X, Y, Z]</label>
         <textarea id="cameraPathPoints" rows="4" spellcheck="false">[[0,2,-8],[5,2,-4],[5,3,4],[0,2,8],[-5,2,4],[-5,3,-4]]</textarea>
         <div class="rtdt-field-row">
-          <div class="control-group"><label for="cameraPathFps">Samples per second</label><input id="cameraPathFps" type="number" min="1" max="240" step="1" value="24"></div>
+          <div class="control-group"><label for="cameraPathFps">Output frames per second</label><input id="cameraPathFps" type="number" min="1" max="240" step="1" value="24"></div>
           <div class="control-group"><label for="cameraPathTime">Sample time (seconds)</label><input id="cameraPathTime" type="number" min="0" step="0.041666667" value="0"></div>
         </div>
         <div class="rtdt-actions">
@@ -1239,7 +1242,7 @@
 <script src="rtdt_cloud_storage.js"></script>
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
-<script src="rtdt_ui_browser_20261118.js?v=quick-play-20261204"></script>
+<script src="rtdt_ui_browser_20261118.js?v=flightpath-20261204"></script>
 <details style="margin:1em"><summary>Scientific AP rendering (experimental)</summary>
 <label for="apSceneFile">AP scene file</label>
 <input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
