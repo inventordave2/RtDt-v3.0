@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "Cosmic Dance — Four Metal Finishes",
+  "scene": "metal-cosmic-dance.scene",
+  "phy": "metal-cosmic-dance.phy",
+  "render": {
+    "width": 800,
+    "height": 600,
+    "quality": 2,
+    "fps": 24,
+    "frames": {
+      "start": 0,
+      "end": 239
+    }
+  },
+  "output": {
+    "destination": "folder",
+    "path": "renders/metal-cosmic-dance",
+    "format": "png"
+  }
+}
