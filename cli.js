@@ -162,6 +162,7 @@ OPTIONS:
   --scene-file FILE   JSON/YAML v1 .scene/.scene.yaml file and assets
   --job FILE          Execute a validated .rdt v1 pack manifest
   --lint-pack FILE   Validate a .rdt pack and all referenced files without rendering
+  --stitch MANIFEST.json OUTPUT.mp4 [FFMPEG_EXECUTABLE]  Optional FFmpeg postprocess
   --phy FILE          Load .phy animation file (JSON version 1)
   --time SECONDS      Evaluate .phy at time t
   --frame INDEX       Evaluate .phy at frame INDEX (using timeline fps)
@@ -640,6 +641,15 @@ async function main() {
 
 	try {
 
+        if (process.argv[2] === '--stitch') {
+
+            if(process.argv.length!==5&&process.argv.length!==6)
+                throw new Error('Usage: node cli.js --stitch MANIFEST.json OUTPUT.mp4 [FFMPEG_EXECUTABLE]');
+            var video=require('./rtdt_animation_video_node').stitch(
+                process.argv[3],process.argv[4],process.argv[5]);
+            console.log('Animation video written: '+video);
+            return;
+        }
         if (process.argv[2] === '--rgbap-view' || process.argv[2] === '--rgbap-convert') {
 
             await require('./rtdt_rgbap_node').run(process.argv[2],process.argv.slice(3));
