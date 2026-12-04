@@ -2,7 +2,7 @@
 
 ![RtDt robot mascots at a floating rendering panel](img/rtdt-robots-readme.jpg)
 
-RtDt is a JavaScript raytracer with a Node.js command-line interface and a static browser WebApp. Both frontends use the same geometric/shading core, the shared `rtdt_job.js` execution API, AetherOre `.phy` animation, and PNG/PPM encoders. Browser display, file access and authentication remain platform adapters. The project is under active development. The software package version is 3.0.0; the independently versioned scene, physics and job-pack formats retain their own version numbers.
+RtDt means **Raytracing, Direct tracing**. The name reflects the intended scope: volumetric raytracing and planar/orthographic rendering (direct tracing). Orthographic rendering remains planned. RtDt is a JavaScript raytracer with a Node.js command-line interface and a static browser WebApp. Both frontends use the same geometric/shading core, the shared `rtdt_job.js` execution API, AetherOre `.phy` animation, and PNG/PPM encoders. Browser display, file access and authentication remain platform adapters. The project is under active development. The software package version is 3.0.0; the independently versioned scene, physics and job-pack formats retain their own version numbers.
 
 Supported capabilities include primitives and OBJ triangle meshes, smooth per-corner normals and UV texture coordinates, a point light, shadows, reflection/refraction, BVH subdivision, declarative scene descriptions, `.rdt` job packs, and frame-by-frame animation.
 
