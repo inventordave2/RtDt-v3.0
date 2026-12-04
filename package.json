@@ -1,7 +1,7 @@
 {
   "name": "rtdt-raytracer",
-  "version": "2.0.0",
-  "description": "Ray tracer CLI with interactive web UI",
+  "version": "3.0.0",
+  "description": "RtDt v3.0 raytracer for Node.js and WebView, with animation and physics",
   "main": "cli.js",
   "bin": {
     "rtdt": "./cli.js"
