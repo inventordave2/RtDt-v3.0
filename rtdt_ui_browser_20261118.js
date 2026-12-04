@@ -15,10 +15,6 @@ var rtdt_ui_browser = (function () {
     var repository_request = 0;
     var active_scene_assets = [];
     var scene_load_token = 0;
-    var playback_active = false;
-    var playback_frame = 0;
-    var playback_total = 0;
-    var playback_fps = 24;
     var export_active = false;
     var export_cancelled = false;
     var packFpsOverride = null;
@@ -63,33 +59,12 @@ var rtdt_ui_browser = (function () {
     function playback_status(message, mode) {
         status('phyPlaybackStatus', message, mode || 'info');
     }
-    function stop_animation(completed) {
-        var active=playback_active;
-        playback_active=false;
-        var play=element('btnPlayPhy'), stop=element('btnStopPhy');
-        if (play) play.disabled=false;
-        if (stop) stop.disabled=true;
-        if (active && !completed && running) cancelled=true;
-        if (active) playback_status(completed ?
-            'Animation complete. Final frame remains in the viewport.' :
-            'Animation playback stopped.',completed?'success':'info');
+    function stop_animation() {
+
+        if(previewRendering)cancel_batch();
+        else if(animationPreview)animationPreview.pause();
     }
-    function render_animation_frame() {
-        if (!playback_active) return;
-        var t=rtdt_job.frame_time(playback_frame,playback_fps);
-        try {
-            element('phyTime').value=String(t);
-            phy_animator.at(t);
-            pixels=null;
-            playback_status('Rendering frame '+(playback_frame+1)+' / '+
-                playback_total+' at '+t.toFixed(3)+'s','info');
-            start_render();
-            if (!running) throw new Error('Frame render did not start');
-        } catch (error) {
-            stop_animation(false);
-            playback_status('Playback failed: '+error.message,'error');
-        }
-    }
+
     function clear_animation_preview() {
 
         if(animationPreview)animationPreview.dispose();
@@ -159,7 +134,7 @@ var rtdt_ui_browser = (function () {
 
         preview=preview===true;
 
-        if (running || playback_active || export_active) {
+        if (running || export_active) {
 
             batch_status('Stop the current render or playback before exporting.','error');
             return;
@@ -223,7 +198,7 @@ var rtdt_ui_browser = (function () {
                 });
             } else sink = await rtdt_animation_storage_browser.create(destination,
                 element('phyCloudFolder').value.trim(),packZipFilename);
-            if (running || playback_active || !scene_loaded)
+            if (running || !scene_loaded)
                 throw new Error('Scene changed while selecting an output destination');
             export_active = true;
             export_cancelled = false;
@@ -295,7 +270,7 @@ var rtdt_ui_browser = (function () {
                 if(preview) {
 
                     element('btnStopPhy').disabled=true;
-                    ['btnReplayPreview','btnPausePreview','animationPreviewSeek'].forEach(function(id) {
+                    ['btnReplayPreview','btnPausePreview','btnSavePreview','animationPreviewSeek'].forEach(function(id) {
 
                         element(id).disabled=!animationPreview||!animationPreview.count();
                     });
@@ -372,7 +347,7 @@ var rtdt_ui_browser = (function () {
 
     async function load_pack() {
 
-        if (running || playback_active || export_active)
+        if (running || export_active)
             throw new Error('Stop rendering and animation playback before opening a pack');
         var isLocal = element('packSource').value === 'local';
         status('packStatus','Validating .rdt manifest and dependencies…','info');
@@ -838,7 +813,7 @@ var rtdt_ui_browser = (function () {
     }
 
     function use_scene_source(source, name, localFiles) {
-        if (running || playback_active)
+        if (running)
             return Promise.reject(new Error('Stop rendering before loading another scene.'));
         var model=rtdt_scene_browser.parse(source);
         var token=++scene_load_token;
@@ -1197,7 +1172,7 @@ var rtdt_ui_browser = (function () {
             camera_message('Load a scene with this camera preset first.','error');
             return;
         }
-        if(running||playback_active) {
+        if(running) {
 
             camera_message('Stop rendering or animation before changing the camera.','error');
             return;
@@ -1253,7 +1228,7 @@ var rtdt_ui_browser = (function () {
     }
 
     function apply_light() {
-        if (running || playback_active) {
+        if (running) {
             light_settings_message('Stop rendering or animation before changing light settings.','error');
             return;
         }
@@ -1346,13 +1321,7 @@ var rtdt_ui_browser = (function () {
         status('renderStatus', message, mode);
         render_progress(mode === 'success' ? 100 : 0, mode === 'success');
         if (mode === 'success') workflow(3);
-        if (playback_active) {
-            if (mode !== 'success') stop_animation(false);
-            else if (playback_frame + 1 < playback_total) {
-                playback_frame++;
-                setTimeout(render_animation_frame,0);
-            } else stop_animation(true);
-        }
+
     }
 
     function start_render() {
@@ -1579,6 +1548,11 @@ var rtdt_ui_browser = (function () {
 
     function close_project() {
 
+        if(export_active) {
+
+            status('mainStatus','Stop animation generation before closing the project.','error');
+            return;
+        }
         cancel_render();
         pixels = null;
         scene_loaded = false;
@@ -1694,7 +1668,7 @@ var rtdt_ui_browser = (function () {
 
     function quick_preview() {
 
-        if(running||playback_active||export_active||element('btnQuickPreview').disabled) return;
+        if(running||export_active||element('btnQuickPreview').disabled) return;
         var button=element('btnQuickPreview');
         button.disabled=true;
         if(element('sceneSource').value!=='pack') set_resolution(160,90);
@@ -1741,7 +1715,7 @@ var rtdt_ui_browser = (function () {
         });
         bind('btnQuickAP','click',function() {
 
-            if(running||playback_active||export_active) return;
+            if(running||export_active) return;
             var button=element('apSampleButton');
             if(button) {
 
@@ -1784,11 +1758,7 @@ var rtdt_ui_browser = (function () {
         bind('btnLoadPhy', 'click', load_phy);
         bind('btnApplyPhy', 'click', apply_phy);
         bind('btnPlayPhy', 'click', play_animation);
-        bind('btnStopPhy', 'click', function () {
-
-            if(previewRendering)cancel_batch();
-            else stop_animation(false);
-        });
+        bind('btnStopPhy', 'click', stop_animation);
         bind('btnReplayPreview','click',function() {
 
             if(animationPreview&&!previewRendering)animationPreview.replay();
