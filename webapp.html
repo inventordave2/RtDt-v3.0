@@ -854,7 +854,15 @@
 			<!-- Scene Selection -->
 			<div class="section section-scene">
 				<h3>1 · Choose your scene</h3>
-                <div class="rtdt-workflow-intro">START HERE <span>Scene → Assets → Render</span></div>
+                <div class="rtdt-workflow-intro">Quick play <span>Choose a sample → Preview</span></div>
+                <div class="control-group">
+                    <button type="button" id="btnQuickPreview" class="rtdt-action-primary">Load &amp; preview selected scene</button>
+                    <p class="rtdt-caption">Automatically loads declared assets and renders a small 160 × 90 preview. For full resolution, use Load scene and the render settings.</p>
+                    <button type="button" id="btnQuickAP">Play scientific AP sample</button>
+                    <button type="button" id="btnQuickFolder">Open project folder…</button>
+                    <a href="Guide/Sample-scenes.md" target="_blank" rel="noopener">Sample recipes &amp; Node.js commands</a>
+                    <pre id="sampleCliCommand" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px"></pre>
+                </div>
                 <div class="control-group">
                     <label for="sceneSource">Scene collection</label>
                     <select id="sceneSource">
@@ -892,16 +900,16 @@
                     </select>
                 </div>
                 <div id="sceneLocalGroup" class="control-group" style="display:none">
-                    <label for="sceneLocalFolder">Asset folder (index all files)</label>
+                    <label for="sceneLocalFolder">Recommended: choose your whole project folder</label>
                     <input type="file" id="sceneLocalFolder" webkitdirectory directory multiple>
-                    <p id="sceneRegistryStatus" class="rtdt-caption" role="status" aria-live="polite">Choose a folder to index scenes, meshes, textures and animations locally.</p>
+                    <p id="sceneRegistryStatus" class="rtdt-caption" role="status" aria-live="polite">RtDt finds scenes and supporting files in this folder. Select a scene below, then load or preview it. Nothing is uploaded.</p>
                     <label for="sceneFolderSelect">Scene from indexed folder</label>
                     <select id="sceneFolderSelect" disabled><option value="">Choose a folder first</option></select>
-                    <label for="sceneLocalFile">Or select a single .scene file (JSON or YAML)</label>
+                    <details><summary>Advanced: choose individual files</summary><label for="sceneLocalFile">Select a single .scene file (JSON or YAML)</label>
                     <input type="file" id="sceneLocalFile" accept=".scene,.yaml,.yml"><div id="sceneLocalFileName" class="rtdt-selected-filename" role="status" aria-live="polite">No scene file selected</div>
                     <label for="sceneLocalAssets">Associated files (OBJ, texture, .phy)</label>
                     <input type="file" id="sceneLocalAssets" multiple accept=".obj,.phy,.png,.jpg,.jpeg,.bmp,.ppm"><div id="sceneLocalAssetsName" class="rtdt-selected-filename" role="status" aria-live="polite">No asset files selected</div>
-                    <p class="rtdt-caption">Choose any files listed in the scene configuration. Browsers cannot automatically read neighbouring local files without permission.</p>
+                    <p class="rtdt-caption">Choose any files listed in the scene configuration. Browsers cannot automatically read neighbouring local files without permission.</p></details>
                 </div>
                 <div id="scenePackGroup" class="control-group" style="display:none">
                     <label for="packSource">Pack source</label>
@@ -1229,7 +1237,7 @@
 <script src="rtdt_cloud_storage.js"></script>
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
-<script src="rtdt_ui_browser_20261118.js?v=rdt-pack-20261122"></script>
+<script src="rtdt_ui_browser_20261118.js?v=quick-play-20261204"></script>
 <details style="margin:1em"><summary>Scientific AP rendering (experimental)</summary>
 <label for="apSceneFile">AP scene file</label>
 <input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
