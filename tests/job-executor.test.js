@@ -85,6 +85,50 @@ function check_stills() {
     console.log('Shared still sessions, cancellation, validation and PPM parity passed');
 }
 
+function check_camera_contract() {
+
+    const sceneState=setup_scene();
+    const original=JSON.stringify(sceneState.c.transform);
+    const model={version:1,parameters:{omega:Math.PI/4},camera:{
+        from:[0,3,0],forward:['sin(omega*t)',0,'cos(omega*t)'],
+        cameraUp:[0,1,0]
+    }};
+    const animator=sandbox.rtdt_aetherore.create_animator(model,
+        sandbox.rtdt_job.animation_bindings(sceneState),{sceneState:sceneState});
+    animator.at(2);
+    const frame=JSON.stringify(sceneState.c.transform);
+    const settings={sceneState:sceneState,width:24,height:16,quality:1};
+    const first=JSON.stringify(sandbox.rtdt_job.render_still(settings));
+    animator.at(6);
+    animator.at(0);
+    sceneState.c=new sandbox.camera(24,16,Math.PI/4);
+    animator.at(2);
+    assert.equal(JSON.stringify(sceneState.c.transform),frame);
+    const stepped=sandbox.rtdt_job.create_session(settings);
+    assert.equal(JSON.stringify(stepped.finish()),first);
+    animator.reset();
+    assert.equal(JSON.stringify(sceneState.c.transform),original);
+    const matrix=sandbox.view_transform(sandbox.point(3,5,-8),sandbox.point(1,0,2));
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++) {
+
+        const dot=matrix[i].slice(0,3).reduce((sum,value,k)=>sum+value*matrix[j][k],0);
+        assert.ok(Math.abs(dot-(i===j?1:0))<1e-9);
+    }
+    assert.throws(()=>sandbox.view_transform(sandbox.point(0,0,0),sandbox.point(0,0,0)),/forward/);
+    assert.throws(()=>sandbox.rtdt_aetherore.parse_phy({version:1,camera:{
+        from:[0,0,0],to:[0,0,1],cameraUp:[0,1,0],roll:0
+    }}),/Choose cameraUp/);
+    const vertical=sandbox.view_transform(sandbox.point(0,0,0),sandbox.point(0,1,0));
+    assert.ok(vertical.every(row=>row.every(Number.isFinite)));
+    sandbox.rtdt_scene_browser.load({version:1,objects:[{
+        type:'sphere',position:[1,2,3],rotation:[0,Math.PI/2,0],
+        scale:[2,1,1],shear:[0,0,0,0,0,0]
+    }]},16,16);
+    const transformed=sandbox.mul(sandbox.RtDtState.scene.o.s[0].transform,sandbox.point(1,0,0));
+    assert.ok(Math.abs(transformed.x-1)<1e-9&&Math.abs(transformed.y-2)<1e-9&&Math.abs(transformed.z-1)<1e-9);
+    console.log('Camera orientation, deterministic frames, camera recreation and static transformation passed');
+}
+
 async function check_animation() {
 
     const sceneState = setup_scene();
@@ -175,6 +219,7 @@ function check_ap_render_boundary() {
 }
 
 check_stills();
+check_camera_contract();
 check_ap_render_boundary();
 check_animation().catch(function (error) {
 
