@@ -25,6 +25,8 @@ The WebApp renders to a canvas, exports still images, retains generated animatio
 
 ## Run Node.js
 
+Runtime support policy: one shared RtDt codebase, with Node.js 10.24.1 as the portable-core compatibility target and Node.js 18+ as the full-product target. Optional modern integrations must load only when requested and supported. The complete Node 10 CLI is not yet certified; the current package minimum remains Node 18 until end-to-end compatibility tests pass. For network-connected use choose a currently maintained Node LTS.
+
 ~~~sh
 npm install
 node cli.js --help
