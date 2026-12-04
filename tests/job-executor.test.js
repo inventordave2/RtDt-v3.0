@@ -89,6 +89,7 @@ function check_camera_contract() {
 
     const sceneState=setup_scene();
     const original=JSON.stringify(sceneState.c.transform);
+    const originalFov=sceneState.c.fov;
     const model={version:1,parameters:{omega:Math.PI/4},camera:{
         from:[0,3,0],forward:['sin(omega*t)',0,'cos(omega*t)'],
         cameraUp:[0,1,0]
@@ -101,7 +102,7 @@ function check_camera_contract() {
     const first=JSON.stringify(sandbox.rtdt_job.render_still(settings));
     animator.at(6);
     animator.at(0);
-    sceneState.c=new sandbox.camera(24,16,Math.PI/4);
+    sceneState.c=new sandbox.camera(24,16,originalFov);
     animator.at(2);
     assert.equal(JSON.stringify(sceneState.c.transform),frame);
     const stepped=sandbox.rtdt_job.create_session(settings);
