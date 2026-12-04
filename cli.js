@@ -156,6 +156,8 @@ USAGE:
 OPTIONS:
   --scene NAME        Built-in scene name (default: scene1)
   --ap-scene FILE OUT  Render decimal AP scene to packed .rgbap output
+  --rgbap-info FILE [X Y]  Inspect header or exact RGB pixel integers
+  --rgbap-convert FILE OUT  Convert RGBAP to PNG, JPEG, BMP or lossless RGBAP
   --scene-file FILE   JSON/YAML v1 .scene/.scene.yaml file and assets
   --job FILE          Execute a validated .rdt v1 pack manifest
   --lint-pack FILE   Validate a .rdt pack and all referenced files without rendering
@@ -637,6 +639,33 @@ async function main() {
 
 	try {
 
+        if (process.argv[2] === '--rgbap-info' || process.argv[2] === '--rgbap-convert') {
+
+            var convert=process.argv[2]==='--rgbap-convert';
+            if(convert?process.argv.length!==5:
+                (process.argv.length!==4&&process.argv.length!==6))
+                throw new Error('Usage: --rgbap-info FILE [X Y] or --rgbap-convert FILE OUT');
+            var codec=require('./rtdt_rgbap');
+            var image=codec.decode(fs.readFileSync(process.argv[3]));
+            if(!convert) {
+
+                var info={header:image.header};
+                if(process.argv.length===6) info.pixel=codec.pixel(image,Number(process.argv[4]),Number(process.argv[5]));
+                console.log(JSON.stringify(info,null,2));
+                return;
+            }
+            var output=path.resolve(process.argv[4]),extension=path.extname(output).toLowerCase();
+            var bytes;
+            if(extension==='.rgbap'||extension==='.rgbp') bytes=image.bytes;
+            else if(extension==='.png') bytes=require('./rtdt_png').encode_rgba(codec.preview(image),image.width,image.height);
+            else if(extension==='.bmp') bytes=require('./rtdt_colour').rgb_bmp(codec.pixels8(image),image.width,image.height);
+            else if(extension==='.jpg'||extension==='.jpeg') bytes=require('jpeg-js').encode({
+                data:Buffer.from(codec.preview(image)),width:image.width,height:image.height},85).data;
+            else throw new Error('RGBAP conversion supports RGBAP, PNG, JPEG and BMP');
+            fs.writeFileSync(output,bytes);
+            console.log('Wrote '+output);
+            return;
+        }
         if (process.argv[2] === '--ap-scene') {
 
             if (process.argv.length !== 5)
