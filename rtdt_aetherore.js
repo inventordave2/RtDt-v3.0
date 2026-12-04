@@ -40,6 +40,52 @@ var rtdt_aetherore = (function () {
         });
     }
 
+    function validate_channel(channel,key,length) {
+
+        
+        if (!Array.isArray(channel) || !channel.length)
+            throw new Error('Invalid '+key+' motion channel');
+        // A direct vector defines a continuously evaluated mathematical motion.
+        if (typeof channel[0] === 'number' || typeof channel[0] === 'string') {
+
+            if (channel.length !== length)
+                throw new Error('Invalid '+key+' formula vector length');
+            channel.forEach(validate_component);
+            return;
+        }
+        var previous = -Infinity;
+        channel.forEach(function (frame) {
+
+            if (!frame || typeof frame.time !== 'number' || !isFinite(frame.time) ||
+                frame.time < 0 || frame.time <= previous || !Array.isArray(frame.value) ||
+                frame.value.length !== length)
+                throw new Error('Invalid '+key+' keyframe');
+            frame.value.forEach(validate_component);
+            previous = frame.time;
+        });
+    }
+
+    function validate_camera(track) {
+
+        if(!track||typeof track!=='object'||Array.isArray(track))
+            throw new Error('Invalid .phy camera track');
+        Object.keys(track).forEach(function(key) {
+
+            if(['from','to','forward','cameraUp','referenceUp','roll'].indexOf(key)<0)
+                throw new Error('Unsupported camera channel: '+key);
+        });
+        if(track.from===undefined||
+            (track.to===undefined)===(track.forward===undefined))
+            throw new Error('Camera track requires from and exactly one of to or forward');
+        if(track.cameraUp!==undefined&&(track.referenceUp!==undefined||track.roll!==undefined))
+            throw new Error('Choose cameraUp or referenceUp/roll, not both');
+        ['from','to','forward','cameraUp','referenceUp'].forEach(function(key) {
+
+            if(track[key]!==undefined)validate_channel(track[key],'camera.'+key,3);
+        });
+        if(track.roll!==undefined)validate_component(track.roll);
+    }
+
     function parse_phy(source) {
 
         var model = typeof source === 'string' ?
@@ -72,29 +118,12 @@ var rtdt_aetherore = (function () {
             ['position','rotation','scale','shear'].forEach(function (key) {
 
                 if (!motion[key]) return;
-                var channel = motion[key], length = key === 'shear' ? 6 : 3;
-                if (!Array.isArray(channel) || !channel.length)
-                    throw new Error('Invalid '+key+' motion channel');
-                // A direct vector defines a continuously evaluated mathematical motion.
-                if (typeof channel[0] === 'number' || typeof channel[0] === 'string') {
-
-                    if (channel.length !== length)
-                        throw new Error('Invalid '+key+' formula vector length');
-                    channel.forEach(validate_component);
-                    return;
-                }
-                var previous = -Infinity;
-                channel.forEach(function (frame) {
-
-                    if (!frame || typeof frame.time !== 'number' || !isFinite(frame.time) ||
-                        frame.time < 0 || frame.time <= previous || !Array.isArray(frame.value) ||
-                        frame.value.length !== length)
-                        throw new Error('Invalid '+key+' keyframe');
-                    frame.value.forEach(validate_component);
-                    previous = frame.time;
-                });
+                validate_channel(motion[key],key,key==='shear'?6:3);
             });
         });
+        if(model.camera!==undefined)validate_camera(model.camera);
+        if(model.lights!==undefined)
+            throw new Error('Light animation tracks are not supported yet');
         return model;
     }
 
@@ -397,9 +426,34 @@ var rtdt_aetherore = (function () {
         return m_multiply(transform,scaling(s[0],s[1],s[2]));
     }
 
+    function evaluate_camera(model,time,variables,options) {
+
+        if(model.camera===undefined)return null;
+        var scoped=Object.assign({},model.parameters||{},variables||{});
+        var opts=Object.assign({precision:model.precision,places:model.places},options||{});
+        var track=model.camera;
+        function channel(key,constructor) {
+
+            return track[key]===undefined?undefined:
+                constructor.apply(null,channel_at(track[key],time,scoped,opts));
+        }
+
+        var from=channel('from',point);
+        var to=track.to!==undefined?channel('to',point):add(from,channel('forward',vector));
+        return camera_view_transform(from,to,{
+            cameraUp:channel('cameraUp',vector),referenceUp:channel('referenceUp',vector),
+            roll:track.roll===undefined?undefined:resolved(track.roll,time,scoped,opts)
+        });
+    }
+
     function create_animator(source,bindings,options) {
 
         var model = parse_phy(source), objects = bindings || {}, originals = {};
+        var sceneState=objects.sceneState;
+        if(model.camera!==undefined&&(!sceneState||!sceneState.c))
+            throw new Error('Camera animation requires a scene camera binding');
+        var originalCamera=model.camera===undefined?null:
+            sceneState.c.transform.map(function(row) { return row.slice(); });
         Object.keys(objects).forEach(function (id) {
 
             if (!objects[id] || !Array.isArray(objects[id].transform))
@@ -415,17 +469,28 @@ var rtdt_aetherore = (function () {
             at:function (time,variables) {
 
                 var poses = evaluate(model,time,variables,options), result = {};
+                var cameraMatrix=evaluate_camera(model,time,variables,options);
                 Object.keys(poses).forEach(function (id) {
 
-                    var matrix = m_multiply(originals[id],compose(poses[id]));
-                    /* Setter invalidates RtDt intersection and bounds caches. */
-                    objects[id].transform = matrix;
-                    result[id] = matrix;
+                    var matrix=m_multiply(originals[id],compose(poses[id]));
+                    var det=determinant(matrix,4);
+                    if(!Number.isFinite(det)||det===0||
+                        !matrix.every(function(row) { return row.every(Number.isFinite); }))
+                        throw new Error('Invalid animation transform: '+id);
+                    result[id]=matrix;
                 });
+                // Resolve and validate every pose before changing scene state.
+                Object.keys(result).forEach(function(id) {
+
+                    objects[id].transform=result[id];
+                });
+                if(cameraMatrix)sceneState.c.setCTransform(cameraMatrix);
                 return result;
             },
             reset:function () {
 
+                if(originalCamera)
+                    sceneState.c.setCTransform(originalCamera.map(function(row) { return row.slice(); }));
                 Object.keys(originals).forEach(function (id) {
 
                     objects[id].transform = originals[id].map(function (row) { return row.slice(); });
