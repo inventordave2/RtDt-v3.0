@@ -892,6 +892,54 @@
         .studio-brand-description span {display:block;font-size:11px;color:#bccce0;margin-top:3px}
         .studio-brand-version {margin-left:auto;border:1px solid #607994;border-radius:999px;padding:4px 12px;color:#d5eaff;font-size:11px}
         @media(max-width:600px){header.studio-brand {gap:9px;padding:5px 9px}.studio-brand-mascots {width:84px;height:48px}.studio-brand-description {display:none}header.studio-brand .rtdt-wordmark {font-size:29px}}
+
+        /* Desktop studio fills the available browser viewport, not the page.
+           Each pane owns its overflow; very small displays use the stacked layout. */
+        @media (min-width:901px) and (min-height:480px) {
+            html,body {height:100%;margin:0;overflow:hidden}
+            body {height:100vh;height:100dvh;display:flex;flex-direction:column}
+            body>header,body>.spectrum-bar,body>.rtdt-menubar {flex:0 0 auto}
+            body>.container {flex:1 1 0;min-height:0;min-width:0;width:100%;max-width:none;margin:0;padding:8px;overflow:hidden;display:flex;flex-direction:column}
+            .container>.layout {flex:1 1 0;min-height:0;min-width:0;margin:0;gap:8px;
+                grid-template-rows:minmax(0,1fr) clamp(144px,25vh,224px);align-items:stretch}
+            .layout>.sidebar,.layout>.main,.layout>.studio-timeline {
+                min-height:0;max-height:none;min-width:0;margin:0;width:auto;
+                overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+            .layout>.sidebar {height:100%;position:static}
+            .layout>.main {grid-row:1;display:flex;flex-direction:column;padding:9px}
+            .main>.rtdt-preview-title,.main>.rtdt-render-toolbar,.main>.rtdt-workflow,
+            .main>#mainStatus {flex:0 0 auto}
+            .main>.rtdt-preview-title {margin-bottom:5px}
+            .main>.rtdt-render-toolbar {margin-bottom:5px}
+            .main>.rtdt-workflow {margin-bottom:5px}
+            .main>.rtdt-preview {flex:1 1 0;min-height:72px;min-width:0;
+                overflow:auto;align-items:safe center;justify-content:safe center;padding:6px}
+            .main>.rtdt-preview canvas {flex:none;max-height:100%;max-width:100%;
+                width:auto;height:auto;object-fit:contain;margin:auto}
+            .main>#mainStatus {margin:5px 0 0;font-size:12px;padding:6px 9px}
+            .main>.rtdt-shortcuts-note {display:none}
+            .main #rgbapPixel:empty {display:none}
+            .main #rgbapPixel {flex:0 0 auto;max-width:100%}
+            .studio-timeline {grid-row:2;padding:8px 12px;overflow:auto}
+            .studio-timeline-heading {position:sticky;top:-8px;z-index:2;
+                background:#202d40;padding:5px 0;margin-bottom:2px}
+            .studio-timeline-heading h2 {margin:0}
+            .studio-timeline .rtdt-animation-tools {margin-top:3px}
+            .studio-time-row .rtdt-caption {font-size:11px;margin:0}
+            .studio-timeline #animationPreviewImage {max-height:160px}
+        }
+        @media (min-width:901px) and (min-height:480px) and (max-height:720px) {
+            header.studio-brand {min-height:56px;padding:4px 12px}
+            header.studio-brand .studio-brand-mascots {width:96px;height:46px}
+            header.studio-brand .rtdt-wordmark {font-size:30px}
+            .container>.layout {grid-template-rows:minmax(0,1fr) 144px}
+            .main>.rtdt-workflow {font-size:10px}
+            .main>.rtdt-workflow span {padding:3px 6px}
+        }
+        @media (max-height:479px) {
+            .layout>.sidebar,.layout>.main,.studio-timeline {max-height:none}
+            .rtdt-preview canvas {max-height:none}
+        }
 	</style>
 </head>
 <body>
@@ -1019,7 +1067,7 @@
                         <label for="packRepoSelect">Featured pack</label>
                         <select id="packRepoSelect">
                             <option value="samples/metal-cosmic-dance.rdt">Cosmic Dance · 240 frames at 800 × 600</option>
-                            <option value="samples/orbit.rdt">Orbit Studio · 192-frame .rdt</option>
+                            <option value="samples/orbit.rdt" selected>Orbit Studio · 192-frame .rdt</option>
                         </select>
                     </div>
                     <div id="packLocalGroup" style="display:none">

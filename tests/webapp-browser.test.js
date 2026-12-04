@@ -71,6 +71,44 @@ function zip_files(buffer) {
     return entries;
 }
 
+async function verify_desktop_fit(page) {
+
+    const original=page.viewportSize();
+    try {
+
+        for(const size of [{width:1366,height:768},{width:1920,height:1080},
+            {width:2560,height:1440},{width:1024,height:600}]) {
+
+            await page.setViewportSize(size);
+            const metrics=await page.evaluate(function() {
+
+                const root=document.documentElement;
+                const rects=Array.from(document.querySelectorAll(
+                    '.layout > .sidebar,.layout > .main,.layout > .studio-timeline,.main > .rtdt-preview'
+                )).map(function(node) {
+
+                    const r=node.getBoundingClientRect();
+                    return {className:node.className,left:r.left,top:r.top,
+                        right:r.right,bottom:r.bottom,height:r.height};
+                });
+                return {width:root.clientWidth,height:root.clientHeight,
+                    scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,rects:rects};
+            });
+            assert.ok(metrics.scrollWidth<=metrics.width+1&&metrics.scrollHeight<=metrics.height+1,
+                'Document overflow at '+JSON.stringify(size)+': '+JSON.stringify(metrics));
+            for(const rect of metrics.rects) {
+
+                assert.ok(rect.left>=-1&&rect.top>=-1&&rect.right<=metrics.width+1&&
+                    rect.bottom<=metrics.height+1&&rect.height>0,
+                    'Pane spills outside viewport: '+JSON.stringify(rect)+' at '+JSON.stringify(size));
+            }
+        }
+    } finally {
+
+        if(original)await page.setViewportSize(original);
+    }
+}
+
 async function main() {
 
     const server = http.createServer(serve_file);
@@ -94,6 +132,7 @@ async function main() {
         await page.goto(base+'/webapp.html',{waitUntil:'domcontentloaded'});
         await page.locator('#mainStatus').waitFor({state:'visible'});
         assert.match(await page.locator('#mainStatus').innerText(),/RtDt ready/);
+        await verify_desktop_fit(page);
         await page.selectOption('#sceneSource','repo');
         await page.selectOption('#sceneRepoSelect','scene');
         await page.locator('#btnLoadScene').click();
@@ -118,6 +157,7 @@ async function main() {
             node.open = true;
         });
         await page.locator('#phyBatchTools > summary').click();
+        await verify_desktop_fit(page);
         await page.fill('#renderWidth','12');
         await page.fill('#renderHeight','10');
         await page.fill('#phyExportStart','0');
@@ -190,6 +230,7 @@ async function main() {
         // Hosted .rdt manifest uses the same scene and animation pipeline.
         await page.selectOption('#sceneSource','pack');
         await page.selectOption('#packSource','repo');
+        await page.selectOption('#packRepoSelect','samples/orbit.rdt');
         await page.locator('#btnLoadScene').click();
         await page.waitForFunction(function () {
 
