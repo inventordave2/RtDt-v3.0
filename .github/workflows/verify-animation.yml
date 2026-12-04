@@ -12,8 +12,8 @@ on:
       - 'rtdt_job.js'
       - 'rtdt_scene_format.js'
       - 'rtdt_scene_browser.js'
-      - 'samples/orbit.scene'
-      - 'samples/orbit/orbit-formula.phy'
+      - 'samples/lee-perry-smith-head.scene'
+      - 'samples/lee-perry-smith-head/**'
       - 'rtdt_cloud_auth_node.js'
       - 'rtdt_cloud_storage.js'
       - 'rtdt_cloud_storage_node.js'
@@ -42,9 +42,9 @@ jobs:
     env:
       FRAME_COUNT: '192'
       FRAME_RATE: '24'
-      RENDER_WIDTH: '160'
-      RENDER_HEIGHT: '90'
-      OUTPUT_DIR: renders/orbit
+      RENDER_WIDTH: '320'
+      RENDER_HEIGHT: '180'
+      OUTPUT_DIR: renders/head-turntable
     steps:
       - name: Checkout current revision
         uses: actions/checkout@v4
@@ -76,23 +76,16 @@ jobs:
           mkdir -p "$OUTPUT_DIR"
           echo "Revision: $GITHUB_SHA"
           echo "Rendering $FRAME_COUNT frames at $FRAME_RATE FPS"
-          for ((frame=0; frame<FRAME_COUNT; frame++)); do
-            printf -v number '%04d' "$frame"
-            node cli.js \
-              --scene-file samples/orbit.scene \
-              --phy samples/orbit/orbit-formula.phy \
-              --frame "$frame" \
-              --width "$RENDER_WIDTH" \
-              --height "$RENDER_HEIGHT" \
-              --output "$OUTPUT_DIR/frame-$number.png" > "$RUNNER_TEMP/rtdt-render.log" 2>&1 || {
-                echo "::error title=RtDt render failed::Frame $frame failed"
-                cat "$RUNNER_TEMP/rtdt-render.log"
-                exit 1
-              }
-            if (( frame % 24 == 0 || frame == FRAME_COUNT - 1 )); then
-              echo "Rendered frame $frame / $((FRAME_COUNT - 1))"
-            fi
-          done
+          node cli.js --scene-file samples/lee-perry-smith-head.scene \
+            --phy samples/lee-perry-smith-head/turntable.phy \
+            --batch --start-frame 0 --end-frame 191 --width "$RENDER_WIDTH" \
+            --height "$RENDER_HEIGHT" --quality 1 --destination folder --output-dir "$OUTPUT_DIR"
+          node cli.js --scene-file samples/lee-perry-smith-head.scene \
+            --phy samples/lee-perry-smith-head/turntable.phy --frame 117 \
+            --width "$RENDER_WIDTH" --height "$RENDER_HEIGHT" --quality 1 \
+            --output renders/independent-0117.png
+          cmp "$OUTPUT_DIR/frame-0117.png" renders/independent-0117.png
+          rm renders/independent-0117.png
 
       - name: Validate every PNG and verify changing image content
         run: |
@@ -134,6 +127,7 @@ jobs:
               'Only ' + distinct.size + ' unique frames; animation is not changing enough');
           assert.ok(changed >= count / 4,
               'Most images are identical to first frame; motion may not be applied');
+          assert.equal(distinct.size,count,'Every turntable frame must be distinct');
           const result = {version:1,format:'png',startFrame:0,endFrame:count-1,
               revision:process.env.GITHUB_SHA, frameCount:count,
               fps, width, height, uniqueFrames:distinct.size, frames};
@@ -158,18 +152,18 @@ jobs:
 
       - name: Encode and verify MP4 preview
         run: |
-          node cli.js --stitch "$OUTPUT_DIR/manifest.json" renders/orbit-animation.mp4
-          test -s renders/orbit-animation.mp4
+          node cli.js --stitch "$OUTPUT_DIR/manifest.json" renders/head-turntable-animation.mp4
+          test -s renders/head-turntable-animation.mp4
           ffprobe -v error -select_streams v:0 -count_frames \
             -show_entries stream=nb_read_frames -of default=nokey=1:noprint_wrappers=1 \
-            renders/orbit-animation.mp4 > renders/mp4-frame-count.txt
+            renders/head-turntable-animation.mp4 > renders/mp4-frame-count.txt
           test "$(cat renders/mp4-frame-count.txt)" = "$FRAME_COUNT"
 
       - name: Upload frames, manifest and MP4
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rtdt-orbit-192-frames
+          name: rtdt-head-turntable-192-frames
           path: renders/
           if-no-files-found: warn
           retention-days: 14
