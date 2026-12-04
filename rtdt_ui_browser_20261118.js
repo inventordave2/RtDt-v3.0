@@ -26,6 +26,8 @@ var rtdt_ui_browser = (function () {
     var packStillFilename = null;
     var cameraPath = null;
     var folderRegistry = null;
+    var animationPreview = null;
+    var previewRendering = false;
 
     function viewport_meta(message) {
         var node = element('viewportMeta');
@@ -88,28 +90,16 @@ var rtdt_ui_browser = (function () {
             playback_status('Playback failed: '+error.message,'error');
         }
     }
+    function clear_animation_preview() {
+
+        if(animationPreview)animationPreview.dispose();
+        animationPreview=null;
+        element('animationPreviewPanel').style.display='none';
+    }
+
     function play_animation() {
-        if (running || playback_active || export_active) {
-            playback_status('Stop rendering or exporting before starting animation.','error');
-            return;
-        }
-        if (!scene_loaded || !phy_model || !phy_animator) {
-            playback_status('Load a scene with a .phy animation first.','error');
-            return;
-        }
-        var end=Number(element('phyEndTime').value);
-        playback_fps=packFpsOverride||(phy_model.timeline&&phy_model.timeline.fps)||24;
-        if (!isFinite(end) || end<=0 || !isFinite(playback_fps) ||
-            playback_fps<=0 || end*playback_fps>240) {
-            playback_status('Playback must contain between 2 and 240 frames. Adjust the end time.','error');
-            return;
-        }
-        playback_total=Math.round(end*playback_fps);
-        playback_frame=0;
-        playback_active=true;
-        element('btnPlayPhy').disabled=true;
-        element('btnStopPhy').disabled=false;
-        render_animation_frame();
+
+        return start_batch(true);
     }
 
     function cloud_destination_changed() {
@@ -165,7 +155,9 @@ var rtdt_ui_browser = (function () {
         batch_status('Cancelling animation export after the current frame…','info');
     }
 
-    async function start_batch() {
+    async function start_batch(preview) {
+
+        preview=preview===true;
 
         if (running || playback_active || export_active) {
 
@@ -184,6 +176,16 @@ var rtdt_ui_browser = (function () {
         var end = Number(element('phyExportEnd').value);
         var fps = packFpsOverride || (phy_model.timeline && phy_model.timeline.fps) || 24;
         var destination = element('phyExportDestination').value;
+        if(preview) {
+
+            start=0;
+            end=Math.round(Number(element('phyEndTime').value)*fps)-1;
+            if(end<1||end>=240) {
+
+                playback_status('Choose a preview of 2–240 frames. For longer sequences use Export animation frames.','error');
+                return;
+            }
+        }
         if (!Number.isInteger(depth) || depth < 1 || depth > 20) {
 
             batch_status('Choose a valid ray recursion depth (1–20).','error');
@@ -198,11 +200,28 @@ var rtdt_ui_browser = (function () {
             rtdt_animation_batch.settings({startFrame:start,endFrame:end,fps:fps,
                 width:width,height:height,sink:{add:function(){},finish:function(){}},
                 render_frame:function(){}});
-            if (['google-drive','dropbox','onedrive'].indexOf(destination) >= 0 &&
+            if (!preview && ['google-drive','dropbox','onedrive'].indexOf(destination) >= 0 &&
                 !rtdt_cloud_auth_browser.connected(destination))
                 throw new Error('Connect your '+destination+' account before exporting');
             // Ask for local folder permission from this user gesture when needed.
-            sink = await rtdt_animation_storage_browser.create(destination,
+            if(preview) {
+
+                clear_animation_preview();
+                animationPreview=rtdt_animation_preview_browser.create({
+                    image:element('animationPreviewImage'),slider:element('animationPreviewSeek'),
+                    fps:fps,width:width,height:height,count:end-start+1,
+                    on_frame:function(index,count) {
+
+                        element('animationPreviewFrame').textContent='Frame '+(index+1)+' / '+count;
+                    }
+                });
+                sink=animationPreview;
+                element('animationPreviewPanel').style.display='block';
+                ['btnReplayPreview','btnPausePreview','btnSavePreview','animationPreviewSeek'].forEach(function(id) {
+
+                    element(id).disabled=true;
+                });
+            } else sink = await rtdt_animation_storage_browser.create(destination,
                 element('phyCloudFolder').value.trim(),packZipFilename);
             if (running || playback_active || !scene_loaded)
                 throw new Error('Scene changed while selecting an output destination');
@@ -210,7 +229,9 @@ var rtdt_ui_browser = (function () {
             export_cancelled = false;
             running = true;
             exportStarted = true;
+            previewRendering=preview;
             export_controls(true);
+            if(preview)element('btnStopPhy').disabled=false;
             var progress = element('phyExportProgress');
             progress.style.display = 'block';
             progress.value = 0;
@@ -229,7 +250,8 @@ var rtdt_ui_browser = (function () {
                 on_progress:function (done,total,name) {
 
                     progress.value = Math.round(100*done/total);
-                    batch_status('Rendered '+done+' / '+total+' frames · '+name,'info');
+                    if(preview)playback_status('Stored '+done+' / '+total+' frames · '+name,'info');
+                    else batch_status('Rendered '+done+' / '+total+' frames · '+name,'info');
                 },
                 yield_control:function () {
 
@@ -237,13 +259,19 @@ var rtdt_ui_browser = (function () {
                 }
             });
             finished = true;
-            batch_status('Export complete: '+result.manifest.frames.length+
+            if(preview) {
+
+                element('btnSavePreview').disabled=false;
+                playback_status('Animation complete: '+result.manifest.frames.length+' retained frames. Replay or download ZIP.','success');
+                animationPreview.replay();
+            } else batch_status('Export complete: '+result.manifest.frames.length+
                 ' PNG frames and manifest.json '+(destination==='zip'?
                     'downloaded in ZIP.':destination==='folder'?
                     'written to the selected folder.':'uploaded to '+destination+'.'),'success');
         } catch (error) {
 
-            batch_status('Animation export '+(export_cancelled?'stopped: ':'failed: ')+
+            if(preview)playback_status('Animation preview '+(export_cancelled?'stopped: ':'failed: ')+error.message,'error');
+            else batch_status('Animation export '+(export_cancelled?'stopped: ':'failed: ')+
                 error.message,'error');
         } finally {
 
@@ -263,6 +291,15 @@ var rtdt_ui_browser = (function () {
                 export_active = false;
                 export_cancelled = false;
                 export_controls(false);
+                previewRendering=false;
+                if(preview) {
+
+                    element('btnStopPhy').disabled=true;
+                    ['btnReplayPreview','btnPausePreview','animationPreviewSeek'].forEach(function(id) {
+
+                        element(id).disabled=!animationPreview||!animationPreview.count();
+                    });
+                }
                 if (!finished)
                     element('phyExportProgress').style.display = 'none';
             }
@@ -699,6 +736,7 @@ var rtdt_ui_browser = (function () {
 
     function reset_phy_import() {
 
+        if(animationPreview&&!previewRendering)clear_animation_preview();
         phy_model = null;
         phy_animator = null;
         phy_import_indicator('○ No AetherOre animation loaded',
@@ -1547,6 +1585,7 @@ var rtdt_ui_browser = (function () {
         repository_request++;
         scene_load_token++;
         stop_animation();
+        if(animationPreview&&!previewRendering)clear_animation_preview();
         reset_bvh_status();
         show_scene_assets([], 'Load a scene to inspect its dependencies.');
         render_progress(0, false);
@@ -1745,7 +1784,37 @@ var rtdt_ui_browser = (function () {
         bind('btnLoadPhy', 'click', load_phy);
         bind('btnApplyPhy', 'click', apply_phy);
         bind('btnPlayPhy', 'click', play_animation);
-        bind('btnStopPhy', 'click', function () { stop_animation(false); });
+        bind('btnStopPhy', 'click', function () {
+
+            if(previewRendering)cancel_batch();
+            else stop_animation(false);
+        });
+        bind('btnReplayPreview','click',function() {
+
+            if(animationPreview&&!previewRendering)animationPreview.replay();
+        });
+        bind('btnPausePreview','click',function() {
+
+            if(animationPreview)animationPreview.pause();
+        });
+        bind('animationPreviewSeek','input',function() {
+
+            if(animationPreview&&!previewRendering)animationPreview.seek(Number(this.value));
+        });
+        bind('btnSavePreview','click',function() {
+
+            try {
+
+                if(animationPreview)animationPreview.download();
+            } catch(error) {
+
+                playback_status(error.message,'error');
+            }
+        });
+        bind('btnClosePreview','click',function() {
+
+            if(!previewRendering)clear_animation_preview();
+        });
         bind('btnExportPhy','click',start_batch);
         bind('btnCancelExportPhy','click',cancel_batch);
         bind('phyExportDestination','change',cloud_destination_changed);
