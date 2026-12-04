@@ -71,6 +71,15 @@ var rtdt_job = (function () {
         return bindings;
     }
 
+    function animation_fps(model,override) {
+
+        var fps=override===undefined||override===null?
+            (model&&model.timeline&&model.timeline.fps!==undefined?model.timeline.fps:24):override;
+        if(!Number.isFinite(fps)||fps<=0||fps>1000)
+            throw new Error('Invalid animation frame rate');
+        return fps;
+    }
+
     function frame_time(index,fps) {
 
         if (!Number.isInteger(index) || index < 0 ||
@@ -106,7 +115,7 @@ var rtdt_job = (function () {
 
     return {create_session:create_session,render_still:render_still,
         render_animation:render_animation,animation_bindings:animation_bindings,
-        frame_time:frame_time,render_options:render_options};
+        frame_time:frame_time,animation_fps:animation_fps,render_options:render_options};
 }());
 if (typeof module !== 'undefined' && module.exports)
     module.exports = rtdt_job;
