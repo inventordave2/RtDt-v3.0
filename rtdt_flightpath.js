@@ -40,6 +40,14 @@ var rtdt_flightpath = (function () {
             fps<=0||fps>240||scale<=0||scale>100||
             entropy<0||entropy>1||vertices.length*cycles>4096)
             throw new Error('Invalid flightpath rate, cycle or expansion settings');
+        var closed=settings.closed===undefined?true:settings.closed;
+        if(typeof closed!=='boolean'||(!closed&&cycles!==1))
+            throw new Error('Open flightpaths require exactly one cycle');
+        var segments=closed?vertices.length:vertices.length-1;
+        var duration=numeric(settings.duration===undefined?
+            segments*cycles/fps:settings.duration,{},'duration');
+        if(duration<=0||duration*fps>100000)
+            throw new Error('Invalid flightpath duration or frame count');
         var expansion=settings.expansion===undefined ?
             'scale*exp(entropy*cycleProgress)' : settings.expansion;
         if(typeof expansion!=='string'||expansion.length>240)
@@ -47,7 +55,7 @@ var rtdt_flightpath = (function () {
         var expression=rtdt_aetherore.compile_expression(expansion);
         return {points:vertices,fps:fps,cycles:cycles,scale:scale,
             entropy:entropy,expression:expression,formula:expansion,
-            duration:vertices.length*cycles/fps};
+            closed:closed,segments:segments,duration:duration};
     }
 
     function sample_at(path,time) {
@@ -55,15 +63,16 @@ var rtdt_flightpath = (function () {
         if(typeof time!=='number'||!Number.isFinite(time)||
             time<0||time>path.duration)
             throw new Error('Flightpath time outside duration');
-        var step=time*path.fps;
-        var phase=step%path.points.length;
-        var index=Math.floor(phase);
+        var progress=time===path.duration?path.cycles:
+            time/path.duration*path.cycles;
+        var step=progress*path.segments;
+        var phase=path.closed?step%path.segments:step;
+        var index=Math.min(Math.floor(phase),path.segments-1);
         var fraction=phase-index;
         var first=path.points[index];
         var last=path.points[(index+1)%path.points.length];
-        var progress=step/path.points.length;
         var envelope=rtdt_aetherore.evaluate_expression(path.expression,{
-            t:time,phase:phase/path.points.length,
+            t:time,phase:phase/path.segments,
             cycle:Math.floor(progress),cycleProgress:progress,
             scale:path.scale,entropy:path.entropy
         });
@@ -80,12 +89,14 @@ var rtdt_flightpath = (function () {
 
     function to_keyframes(path) {
 
-        var count=path.points.length*path.cycles,frames=[];
-        for(var index=0;index<=count;index++) {
+        var frames=[];
+        for(var index=0;index/path.fps<path.duration;index++) {
 
             var time=index/path.fps;
             frames.push({time:time,value:sample_at(path,time)});
         }
+        // Preserve the exact end pose even when the duration is not a frame multiple.
+        frames.push({time:path.duration,value:sample_at(path,path.duration)});
         return frames;
     }
 
