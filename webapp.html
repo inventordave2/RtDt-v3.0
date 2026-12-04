@@ -1256,11 +1256,11 @@
 <script src="rtdt_cloud_auth_browser.js"></script>
 <script src="rtdt_animation_storage_browser.js"></script>
 <script src="rtdt_animation_preview_browser.js"></script>
-<script src="rtdt_ui_browser_20261118.js?v=camera-contract-20261204"></script>
+<script src="rtdt_ui_browser_20261118.js?v=scientific-export-20261204"></script>
 <details style="margin:1em"><summary>Scientific AP rendering (experimental)</summary>
 <label for="apSceneFile">AP scene file</label>
 <input id="apSceneFile" type="file" accept=".scene,.json,.yaml,.yml">
-<button type="button" id="apRenderButton">Render and export RGBAP</button>
+<button type="button" id="apRenderButton">Render scientific scene</button>
 <button type="button" id="apSampleButton" data-scene-path="samples/ap-scientific.scene">Render scientific sample</button>
 <p id="apRenderStatus" role="status"></p>
 <label for="rgbapFile">Open RGBAP image</label>
@@ -1279,8 +1279,7 @@ function render_ap_scene_text(source) {
 
         var result=rtdt_ap_render.render(rtdt_scene_format.parse(source));
         show_rgbap(result.bytes);
-        rtdt_image_io_browser.download_blob(new Blob([result.bytes],{type:'application/octet-stream'}),'render.rgbap');
-        status.textContent='AP render previewed and exported.';
+        status.textContent='AP render ready. Choose an export format and export the viewed image.';
     } catch(error) {
 
         status.textContent=error.message;
@@ -1359,17 +1358,45 @@ document.getElementById('rgbapCanvas').onclick=function (event) {
     var pixel=rtdt_rgbap.pixel(rgbapImage,x,y);
     document.getElementById('rgbapPixel').textContent='Pixel ('+x+', '+y+') · R: '+pixel.r+' · G: '+pixel.g+' · B: '+pixel.b;
 };
+function export_rgbap_view(format) {
+
+    if(!rgbapImage)return false;
+    var status=document.getElementById('apRenderStatus');
+    try {
+
+        var width=rgbapImage.width,height=rgbapImage.height;
+        if(format==='rgbap')
+            rtdt_image_io_browser.download_blob(new Blob([rgbapImage.bytes],
+                {type:'application/octet-stream'}),'render.rgbap');
+        else if(format==='jpeg')
+            rtdt_image_io_browser.export_canvas(document.getElementById('rgbapCanvas'),'jpeg','preview.jpg');
+        else {
+
+            var pixels=rtdt_rgbap.pixels8(rgbapImage);
+            if(format==='png')rtdt_image_io_browser.export_png(pixels,width,height,'preview.png');
+            else if(format==='bmp')rtdt_image_io_browser.export_rgb_bmp(pixels,width,height,'preview.bmp');
+            else if(format==='ppm')rtdt_image_io_browser.export_ppm(pixels,width,height,'preview.ppm');
+            else if(['c64','ansi256','gray8'].indexOf(format)>=0)
+                rtdt_image_io_browser.export_indexed_bmp(pixels,width,height,format);
+            else throw new Error('Unsupported export format: '+format);
+        }
+        status.textContent='Export started: '+format+(format==='rgbap'?' (original precision).':' (quantised preview).');
+    } catch(error) {
+
+        status.textContent='Export failed: '+error.message;
+        throw error;
+    }
+    return true;
+}
 document.getElementById('rgbapExport').onclick=function () {
 
-    if(!rgbapImage) return;
-    var format=document.getElementById('rgbapExportFormat').value;
-    if(format==='rgbap') rtdt_image_io_browser.download_blob(new Blob([rgbapImage.bytes],
-        {type:'application/octet-stream'}),'render.rgbap');
-    else if(format==='png') rtdt_image_io_browser.export_png(rtdt_rgbap.pixels8(rgbapImage),
-        rgbapImage.width,rgbapImage.height,'preview.png');
-    else if(format==='bmp') rtdt_image_io_browser.export_rgb_bmp(rtdt_rgbap.pixels8(rgbapImage),
-        rgbapImage.width,rgbapImage.height,'preview.bmp');
-    else rtdt_image_io_browser.export_canvas(document.getElementById('rgbapCanvas'),'jpeg','preview.jpg');
+    try {
+
+        export_rgbap_view(document.getElementById('rgbapExportFormat').value);
+    } catch(error) {
+
+        // export_rgbap_view displays the error.
+    }
 };
 document.getElementById('rgbapClose').onclick=function () {
 
