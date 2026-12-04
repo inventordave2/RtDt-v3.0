@@ -4,12 +4,12 @@ Status: design following source review; no new runtime capability is claimed her
 
 ## Current implementation
 
-- rtdt_flightpath.js creates periodic piecewise-linear position paths. Duration is point count × cycles / FPS. AetherOre evaluates the expansion envelope. to_phy targets an object position track.
+- rtdt_flightpath.js creates open or closed piecewise-linear paths with explicit duration independent of FPS (legacy default timing remains). AetherOre evaluates the expansion envelope. to_phy targets an object position track.
 - rtdt_aetherore.js evaluates formulas and keyframes for position, rotation, scale and shear. create_animator composes original shape transforms with evaluated poses. The current binding table in rtdt_job.animation_bindings contains only scene shapes.
 - The WebApp camera dialog samples a path manually, applies a fixed target and FOV through view_transform, and can render a still. It does not register a camera track with the animation executor.
 - rtdt_job.render_animation evaluates the animator at index/FPS before rendering each frame. Node and browser share this executor.
 - rtdt_render_core.create_world assigns one light from sceneState.l. shade_hit calls is_shadowed once towards w.light.position and lighting once. Point lighting computes Phong ambient/diffuse/specular; reflection and refraction are separate recursive terms.
-- Camera recreation in browser preview/export uses field_of_view although camera stores fov; check and correct this as part of camera integration. Avoid bindings to stale camera instances when resolution changes.
+- Browser camera recreation now uses fov. Avoid bindings to stale camera instances when resolution changes.
 - Scientific AP still rendering has its own numerical backend and currently supports only point lighting. It must not silently accept unsupported light or motion definitions.
 
 ## Proposed shared contracts
@@ -36,6 +36,18 @@ A possible .phy extension, subject to schema tests, is:
 }
 ~~~
 This is illustrative proposed syntax; use a declared pi parameter or add a documented constant before enabling this example. Existing objects remain in objects. Camera and light channels need explicit validation rather than silent ignore.
+
+## Fixed-position rotating scene eye
+
+"Helicopter" describes virtual camera motion only; no helicopter mesh or geometry is required. A camera may stay at a fixed world-space from position and rotate its viewing direction around an explicit orthogonal cameraUp axis. This is a rotational view-path, not a translational flightpath.
+
+Given a unit axis U, choose an initial unit forward F0 perpendicular to U. The caller can supply initialForward (validate it), or choose a documented deterministic default by projecting the least-aligned world basis axis onto the plane normal to U, with a fixed tie order. A starting direction or phase is required for user-controlled azimuth; from and cameraUp alone do not uniquely define it.
+
+Use the existing vector operations: F(t) = F0*cos(theta(t)) + cross(U,F0)*sin(theta(t)); to(t) = from(t) + distance*F(t), where distance is any positive value for a pure direction. The orientation uses the existing camera view transformation, with cameraUp perpendicular to F(t). AetherOre evaluates theta(t), from(t), or axis tracks at the same absolute time. For a fixed axis, this generates an exact circular directional path without storing a set of polygonal samples. A full revolution in duration T uses theta(t)=2*pi*t/T. A nonzero sweep or nonuniform angle function can be used for scanning. No preceding frame is required to recover any pose.
+
+Proposed camera inputs distinguish explicit cameraUp, derived referenceUp, and roll. World +Y remains the implicit global vertical. Reject incompatible constraints rather than letting declaration order determine orientation. If cameraUp and referenceUp are both present, either explicitly select the reference as measurement-only or reject the combination. A shape's transformed local up may supply referenceUp through a dependency-checked relationship; it is not necessarily orthogonal to the eye's forward direction. Rotation references exclude shear and nonuniform scale by default.
+
+The directional-path generator should be shared with orientable lights or objects, not implemented in the browser controller. Both from and to may be generated or scripted independently. This is a proposed extension, not current executable .phy syntax.
 
 ## One lighting model
 
