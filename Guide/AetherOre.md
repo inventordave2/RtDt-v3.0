@@ -2,7 +2,7 @@
 
 [Guide index](Index.md) · [Scene files](Scene-files.md) · [.rdt job packs](RDT-pack-format.md) · [AP rendering](AP-rendering.md)
 
-AetherOre evaluates mathematical pose expressions and keyframes in .phy files. The shared animation executor applies those poses to scene objects and renders stills or frame sequences. It is a programmable motion evaluator, not a general numerical physics integrator.
+AetherOre evaluates mathematical pose expressions and keyframes in .phy files. The shared animation executor applies those poses to scene objects and the scene eye and renders stills or frame sequences. It is a programmable motion evaluator, not a general numerical physics integrator.
 
 ## Try Orbit Studio
 
@@ -79,6 +79,22 @@ The ordinary animation path converts completed pose values to binary64 transform
 
 ## Camera and output
 
-The WebApp camera dialog includes the flightpath sampler: supply path points and a frame rate, create the path, choose a time and sample the camera position. This is separate from the object-motion example above.
+The WebApp camera dialog samples an open or closed flightpath with duration independent of output FPS. For actual camera animation import a .phy file with a camera track. Both CLI and WebApp evaluate it at the same absolute time. For example, a fixed-position rotating eye:
 
-Batch outputs are numbered PNGs plus a manifest, saved as ZIP, folder or configured cloud destination. See [cloud credentials](Cloud-credentials.md) and [pack format](RDT-pack-format.md). For performance and regression commands see [Benchmarking](Benchmarking.md).
+~~~json
+{
+  "version": 1,
+  "timeline": {"fps": 24, "duration": 8},
+  "parameters": {"omega": 0.7853981633974483},
+  "camera": {
+    "from": [0, 3, 0],
+    "forward": ["sin(omega*t)", 0, "cos(omega*t)"],
+    "cameraUp": [0, 1, 0]
+  }
+}
+~~~
+
+Use from plus exactly one of to (target position) or forward (direction). These three-component channels, cameraUp and referenceUp accept constants, scalar expression vectors or keyframes. Roll is an optional scalar constant/expression in radians. cameraUp is explicit and must be perpendicular to forward; do not combine it with referenceUp or roll. Default reference is world +Y. The common camera resolver produces a rigid view matrix and applies it to the current camera, including after resolution changes. Camera FOV animation, entity-relative references, arbitrary typed matrix/vector expressions and light tracks remain outstanding. Shape poses retain their original baseline-relative composition M0 × T × Rz × Ry × Rx × H × S.
+
+WebApp **Render & play animation** retains numbered PNGs, replays at the requested FPS and allows scrubbing and ZIP download, including completed frames after interruption. Session-local preview is capped at 128 MiB of encoded frame data and 240 frames; export larger jobs to a folder/cloud destination. ZIP export is not encoded video. In Node use --batch for the frame sequence, then optional --stitch MANIFEST.json OUTPUT.mp4 for FFmpeg. Frame times are index/FPS; a duration of 8 seconds at 24 FPS produces 192 frames (0–191), not an extra duplicate endpoint. See [CLI](CLI.md), [cloud credentials](Cloud-credentials.md), and [pack format](RDT-pack-format.md).
+
