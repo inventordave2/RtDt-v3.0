@@ -218,7 +218,7 @@ var rtdt_ui_browser = (function () {
             WIDTH = width;
             HEIGHT = height;
             var renderCamera = new camera(width,height,
-                originalCamera.field_of_view || Math.PI/4);
+                originalCamera.fov || Math.PI / 4);
             renderCamera.setCTransform(originalCamera.transform);
             RtDtState.scene.c = renderCamera;
             var result = await rtdt_job.render_animation({
@@ -1063,7 +1063,9 @@ var rtdt_ui_browser = (function () {
             var points=JSON.parse(element('cameraPathPoints').value);
             var fps=camera_number('cameraPathFps');
             cameraPath=rtdt_flightpath.create(points,{
-                fps:fps,cycles:1,scale:1,entropy:0,expansion:'1'
+                fps:fps,cycles:1,scale:1,entropy:0,expansion:'1',
+                duration:camera_number('cameraPathDuration'),
+                closed:element('cameraPathClosed').checked
             });
             var timeField=element('cameraPathTime');
             timeField.max=String(cameraPath.duration);
@@ -1071,7 +1073,7 @@ var rtdt_ui_browser = (function () {
             element('btnSampleCameraPath').disabled=false;
             camera_message('Flightpath ready: '+cameraPath.points.length+
                 ' positions, '+cameraPath.duration.toFixed(2)+
-                ' seconds, looping. Choose a time to apply its camera position.','success');
+                ' seconds, '+(cameraPath.closed?'closed':'open')+'. Choose a time to apply its camera position.','success');
         } catch(error) {
 
             cameraPath=null;
@@ -1338,7 +1340,7 @@ var rtdt_ui_browser = (function () {
         var previous = RtDtState.scene.c;
         WIDTH = width;
         HEIGHT = height;
-        RtDtState.scene.c = new camera(width, height, previous.field_of_view || Math.PI / 4);
+        RtDtState.scene.c = new camera(width, height, previous.fov || Math.PI / 4);
         RtDtState.scene.c.setCTransform(previous.transform);
 
         var canvas = element('canvas');
@@ -1761,11 +1763,14 @@ var rtdt_ui_browser = (function () {
             element('btnSampleCameraPath').disabled=true;
             camera_message('Path changed. Validate it before sampling.','info');
         });
-        bind('cameraPathFps','change',function() {
+        ['cameraPathFps','cameraPathDuration','cameraPathClosed'].forEach(function(id) {
+
+            bind(id,'change',function() {
 
             cameraPath=null;
             element('btnSampleCameraPath').disabled=true;
-            camera_message('Sample rate changed. Revalidate the path.','info');
+                camera_message('Path settings changed. Revalidate the path.','info');
+            });
         });
         bind('btnOpenLights', 'click', open_light_settings);
         bind('btnOpenImage', 'click', function () { refresh_objects(); open_dialog('imageModal'); });
