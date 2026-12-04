@@ -449,7 +449,7 @@ var rtdt_aetherore = (function () {
     function create_animator(source,bindings,options) {
 
         var model = parse_phy(source), objects = bindings || {}, originals = {};
-        var sceneState=objects.sceneState;
+        var sceneState=options&&options.sceneState;
         if(model.camera!==undefined&&(!sceneState||!sceneState.c))
             throw new Error('Camera animation requires a scene camera binding');
         var originalCamera=model.camera===undefined?null:
