@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "timeline": {
+    "fps": 24,
+    "duration": 8
+  },
+  "parameters": {
+    "omega": 0.7853981633974483
+  },
+  "objects": [
+    {
+      "id": "0",
+      "motion": {
+        "rotation": [
+          0,
+          "omega*t",
+          0
+        ]
+      }
+    }
+  ]
+}
