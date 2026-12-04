@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "timeline": {
+    "fps": 24,
+    "duration": 10
+  },
+  "parameters": {
+    "omega": 0.6283185307179586,
+    "radius": 3.231707317073171,
+    "tilt": 0.56,
+    "z": 0.8284926070883191
+  },
+  "objects": [
+    {
+      "id": "0",
+      "motion": {
+        "position": [
+          "radius*(cos(omega*t+0)-1.000000000000000)",
+          "radius*tilt*(sin(omega*t+0)-0.000000000000000)",
+          "radius*z*(sin(omega*t+0)-0.000000000000000)"
+        ],
+        "rotation": [
+          "omega*t*1",
+          "omega*t*1",
+          "omega*t*-1"
+        ]
+      }
+    },
+    {
+      "id": "1",
+      "motion": {
+        "position": [
+          "radius*(cos(omega*t+1.5707963267948966)-0.000000000000000)",
+          "radius*tilt*(sin(omega*t+1.5707963267948966)-1.000000000000000)",
+          "radius*z*(sin(omega*t+1.5707963267948966)-1.000000000000000)"
+        ],
+        "rotation": [
+          "omega*t*-1",
+          "omega*t*2",
+          "omega*t*1"
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "motion": {
+        "position": [
+          "radius*(cos(omega*t+3.141592653589793)--1.000000000000000)",
+          "radius*tilt*(sin(omega*t+3.141592653589793)-0.000000000000000)",
+          "radius*z*(sin(omega*t+3.141592653589793)-0.000000000000000)"
+        ],
+        "rotation": [
+          "omega*t*1",
+          "omega*t*3",
+          "omega*t*-1"
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "motion": {
+        "position": [
+          "radius*(cos(omega*t+4.71238898038469)--0.000000000000000)",
+          "radius*tilt*(sin(omega*t+4.71238898038469)--1.000000000000000)",
+          "radius*z*(sin(omega*t+4.71238898038469)--1.000000000000000)"
+        ],
+        "rotation": [
+          "omega*t*-1",
+          "omega*t*4",
+          "omega*t*1"
+        ]
+      }
+    }
+  ]
+}
