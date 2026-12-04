@@ -30,7 +30,7 @@
     {
       "type": "sphere",
       "name": "Mapped sphere",
-      "texture": "learning/colour.ppm",
+      "texture": "learning-texture/colour.ppm",
       "material": {
         "ambient": 0.2,
         "diffuse": 0.8,
@@ -58,7 +58,7 @@
   "assets": {
     "texture": [
       {
-        "path": "learning/colour.ppm",
+        "path": "learning-texture/colour.ppm",
         "required": true
       }
     ]
