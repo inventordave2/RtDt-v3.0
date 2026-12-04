@@ -4,7 +4,7 @@ const fs=require('fs');
 const path=require('path');
 const cp=require('child_process');
 
-function command(manifestFile,output,executable) {
+function command(manifestFile,output,executable,profile) {
 
     const manifestPath=path.resolve(manifestFile);
     const directory=path.dirname(manifestPath);
@@ -28,22 +28,27 @@ function command(manifestFile,output,executable) {
             throw new Error('Missing or changed animation frame: '+expected);
     });
     const filename=path.resolve(output);
-    if(!/\.mp4$/i.test(filename))
-        throw new Error('FFmpeg adapter currently supports .mp4 output');
+    var mode=profile||'quality';
+    if(['quality','compatible','lossless'].indexOf(mode)<0)
+        throw new Error('Video profile must be quality, compatible or lossless');
+    if(mode==='lossless'?!/\.mkv$/i.test(filename):!/\.mp4$/i.test(filename))
+        throw new Error('Use .mkv for lossless RGB or .mp4 for H.264');
+    var codec=mode==='lossless'?
+        ['-c:v','ffv1','-level','3','-pix_fmt','bgr0']:
+        mode==='compatible'?
+            ['-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2','-c:v','libx264','-preset','slow','-crf','14','-pix_fmt','yuv420p','-movflags','+faststart']:
+            ['-c:v','libx264','-preset','slow','-crf','12','-pix_fmt','yuv444p','-movflags','+faststart'];
     return {executable:executable||'ffmpeg',args:[
         '-nostdin','-n','-framerate',String(model.fps),
         '-start_number',String(model.startFrame),'-i',
         path.join(directory.replace(/%/g,'%%'),'frame-%04d.png'),
         '-frames:v',String(model.frames.length),'-an',
-        '-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2',
-        '-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',
-        filename
-    ]};
+    ].concat(codec,[filename])};
 }
 
-function stitch(manifestFile,output,executable) {
+function stitch(manifestFile,output,executable,profile) {
 
-    const config=command(manifestFile,output,executable);
+    const config=command(manifestFile,output,executable,profile);
     const result=cp.spawnSync(config.executable,config.args,{stdio:'inherit',shell:false});
     if(result.error&&result.error.code==='ENOENT')
         throw new Error('FFmpeg is optional and was not found. Install it separately or supply its executable path.');
