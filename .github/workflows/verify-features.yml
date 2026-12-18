@@ -104,8 +104,8 @@ jobs:
           retention-days: 7
 
   benchmark-report:
-    name: Native end-to-end benchmark reports (manual only)
-    if: github.event_name == 'workflow_dispatch'
+    name: Native end-to-end benchmark reports
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/benchmark-control-flow-rivers-20261218'
     needs: node-suite
     runs-on: ubuntu-latest
     timeout-minutes: 30
