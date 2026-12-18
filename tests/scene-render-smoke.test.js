@@ -179,4 +179,36 @@ assert.match(browserHTML, /<label for="sceneSelect">Preset scene<\/label>/);
 assert.match(browserHTML, /<option value="scene1">Primitives showcase · preset scene<\/option>/);
 assert.doesNotMatch(browserHTML, /<option value="built-in">Built-in primitives<\/option>/);
 
+// Shadow occlusion must preserve material and distance semantics without sorting.
+run(`var shadowTestWorld=new world();
+shadowTestWorld.light={position:point(0,0,10)};
+var shadowCalls=0;
+function shadowStub(t,casts) {
+
+    var shape=sphere();
+    shape.material.casts_shadow=casts;
+    shape.local_intersect=function() {
+
+        shadowCalls++;
+        return [new intersection(this,t)];
+    };
+    return shape;
+}
+var shadowFar=shadowStub(12,true);
+var shadowClear=shadowStub(2,false);
+var shadowBehind=shadowStub(-1,true);
+var shadowNear=shadowStub(3,true);
+var shadowNever=shadowStub(4,true);
+shadowTestWorld.objects=[shadowFar,shadowClear,shadowBehind,shadowNear,shadowNever];`);
+assert.equal(run('is_shadowed(shadowTestWorld,point(0,0,0))'),true,
+  'A blocker before the light must cast a shadow');
+assert.equal(run('shadowCalls'),4,
+  'Shadow search must stop after the first valid blocker');
+run('shadowCalls=0; shadowTestWorld.objects=[shadowFar,shadowClear,shadowBehind];');
+assert.equal(run('is_shadowed(shadowTestWorld,point(0,0,0))'),false,
+  'Far, non-shadowing and negative intersections must not occlude');
+run('shadowTestWorld.objects=[shadowStub(10,true)];');
+assert.equal(run('is_shadowed(shadowTestWorld,point(0,0,0))'),false,
+  'An intersection exactly at the light must not occlude');
+
 console.log('RtDt built-in and JSON scene construction + ray rendering passed');
