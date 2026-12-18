@@ -173,6 +173,24 @@ async function check_animation() {
     assert.deepEqual(captured,[originalTransform,originalTransform],
         'Animation must not mutate the caller-owned scene');
     assert.equal(JSON.stringify(originalScene.o.s[0].transform),originalTransform);
+    // Populate all three transform caches, then verify pose invalidation.
+    const cacheScene=sandbox.rtdt_job.animation_scene(originalScene,motion);
+    const cacheShape=cacheScene.o.s[0];
+    const cacheAnimator=sandbox.rtdt_aetherore.create_animator(motion,
+        sandbox.rtdt_job.animation_bindings(cacheScene),{sceneState:cacheScene});
+    cacheAnimator.at(0);
+    sandbox.intersect(cacheShape,new sandbox.ray(sandbox.point(0,0,-5),
+        sandbox.vector(0,0,1)));
+    sandbox.world_to_object(cacheShape,sandbox.point(0,0,0));
+    sandbox.normal_to_world(cacheShape,sandbox.vector(0,1,0));
+    assert.ok(sandbox.ist[cacheShape.id]);
+    assert.ok(sandbox.wto_ic[cacheShape.id]);
+    assert.ok(sandbox.ntw_ic[cacheShape.id]);
+    cacheAnimator.at(1);
+    assert.equal(sandbox.ist[cacheShape.id],undefined);
+    assert.equal(sandbox.wto_ic[cacheShape.id],undefined);
+    assert.equal(sandbox.ntw_ic[cacheShape.id],undefined);
+    cacheAnimator.reset();
     const light=sandbox.rtdt_job.animation_scene(originalScene,motion);
     assert.notEqual(light.o.s[0],originalScene.o.s[0]);
     assert.notEqual(light.o.s[0].id,originalScene.o.s[0].id);
