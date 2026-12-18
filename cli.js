@@ -739,6 +739,7 @@ if (require.main === module) {
 
 module.exports = {
 
+    main,
 	renderScene,
 	parseArguments,
 	cliConfig,
