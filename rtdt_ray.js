@@ -96,30 +96,18 @@ function intersection(s, t)	{ // In "rt.p+e.js"
 	this.object = s;
 }
 */
-function hit(xs)	{ // xs = [] of intersection objects. Return the lowest nonnegative one (hint: [].t)
+function hit(xs) {
 
-	if (xs.length == 0)
-		return undefined;
-	
-	xs = order(xs);
-	
-	var flag = false;
-	var i = 0;
-	var x;
-	
-	while(!flag)	{
-		
-		if (xs[i].t >= 0)
-			if (!x || (x.t > xs[i].t))
-				x = xs[i];
-		
-		i++;
-		
-		if (i>=xs.length)
-			flag=true;
-	}
-	
-	return x;
+    // Nearest nonnegative intersection; do not mutate or sort the input.
+    // Ordered intersections remain available to refraction calculations.
+    var nearest;
+    for (var i = 0; i < xs.length; i++) {
+
+        var candidate = xs[i];
+        if (candidate.t >= 0 && (!nearest || candidate.t < nearest.t))
+            nearest = candidate;
+    }
+    return nearest;
 }
 
 
