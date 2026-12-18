@@ -437,11 +437,11 @@ async function main() {
         await page.unroute('**/img/earthmap1k.jpg');
 
         // A new built-in selection must replace the old canvas without a manual Load click.
-        await page.selectOption('#sceneSelect','scene2');
+        await page.selectOption('#sceneSelect','scene1');
         await page.waitForFunction(function () {
 
             return /Render complete/.test(document.querySelector('#renderStatus').textContent) &&
-                /scene2/.test(document.querySelector('#sceneStatus').textContent);
+                /scene1/.test(document.querySelector('#sceneStatus').textContent);
         },null,{timeout:60000});
         const selectedCanvas=await page.locator('#canvas').evaluate(function(canvas) {
 
