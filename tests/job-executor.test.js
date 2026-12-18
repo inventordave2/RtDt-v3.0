@@ -173,6 +173,18 @@ async function check_animation() {
     assert.deepEqual(captured,[originalTransform,originalTransform],
         'Animation must not mutate the caller-owned scene');
     assert.equal(JSON.stringify(originalScene.o.s[0].transform),originalTransform);
+    const light=sandbox.rtdt_job.animation_scene(originalScene,motion);
+    assert.notEqual(light.o.s[0],originalScene.o.s[0]);
+    assert.notEqual(light.o.s[0].id,originalScene.o.s[0].id);
+    assert.strictEqual(light.o.s[0].material,originalScene.o.s[0].material,
+        'Static material resources should be shared');
+    assert.strictEqual(light.o.s[0].parent,light.o,
+        'Animated shape parent must point to private root');
+    assert.notStrictEqual(light.o.s[0].transform,originalScene.o.s[0].transform);
+    const staticModel={version:1,objects:[]};
+    const staticScene=sandbox.rtdt_job.animation_scene(originalScene,staticModel);
+    assert.strictEqual(staticScene.o.s[0],originalScene.o.s[0],
+        'Unanimated geometry must not be cloned');
     const independent=sandbox.rtdt_job.clone_scene(originalScene);
     assert.notEqual(independent.o.s[0],originalScene.o.s[0]);
     independent.o.s[0].transform[0][3]=123;
