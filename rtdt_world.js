@@ -76,25 +76,17 @@ function default_world()	{
 	return w;
 }
 
-function intersect_world(w, r)	{
+function intersect_world(w, r) {
 
-	var oi = [];
-	
-	for (var i = 0; i < w.objects.length; i++)
-		oi[i] = intersect(w.objects[i], r);
+    // Flatten directly; keep ordered intersections for refraction semantics.
+    var results = [];
+    for (var i = 0; i < w.objects.length; i++) {
 
-	//oi contains multiple [], each containing all the intersections for an object in the world
-	
-	// merge all oi, then sort using order(), from rt.ray.js (try intersections(), from the same TU....)
-	
-	var oi2 = [];
-	for (var i = 0; i < oi.length; i++)
-		for (var j = 0; j < oi[i].length; j++)
-			oi2.push(oi[i][j]);
-	
-	var res = order(oi2);
-	
-	return res;
+        var objectHits = intersect(w.objects[i], r);
+        for (var j = 0; j < objectHits.length; j++)
+            results.push(objectHits[j]);
+    }
+    return order(results);
 }
 
 /* Canonical camera orientation. All directions use world coordinates.
