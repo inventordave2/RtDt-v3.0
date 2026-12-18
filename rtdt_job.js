@@ -105,11 +105,84 @@ var rtdt_job = (function () {
         return index/fps;
     }
 
+    // Clone the render graph, preserving constructors and repeated references.
+    // External asset buffers are copied rather than shared with mutable owners.
+    function clone_scene(value,seen) {
+
+        if (value===null || typeof value!=='object') return value;
+        if (!seen) seen=new Map();
+        if (seen.has(value)) return seen.get(value);
+        if (ArrayBuffer.isView(value)) {
+
+            var typed=new value.constructor(value);
+            seen.set(value,typed);
+            return typed;
+        }
+        if (value instanceof ArrayBuffer) {
+
+            var buffer=value.slice(0);
+            seen.set(value,buffer);
+            return buffer;
+        }
+        var copy=Array.isArray(value)?[]:Object.create(Object.getPrototypeOf(value));
+        seen.set(value,copy);
+        Object.keys(value).forEach(function(key) {
+
+            copy[key]=clone_scene(value[key],seen);
+        });
+        return copy;
+    }
+
+    // Copy only animated object shells. Mesh buffers, textures and materials
+    // remain shared read-only; each moving shape receives a distinct cache ID.
+    function animation_scene(sceneState,model) {
+
+        if (!sceneState || !sceneState.o || !Array.isArray(sceneState.o.s))
+            throw new Error('Animation requires loaded scene objects');
+        var tracks=rtdt_aetherore.parse_phy(model);
+        var moving=Object.create(null);
+        (tracks.objects||[]).forEach(function(track) {
+
+            moving[track.id]=true;
+        });
+        var state=Object.assign({},sceneState);
+        var root=Object.assign(Object.create(Object.getPrototypeOf(sceneState.o)),sceneState.o);
+        root.s=sceneState.o.s.slice();
+        state.o=root;
+        root.s.forEach(function(shape,index) {
+
+            if (!moving[String(index)] && !moving[String(shape.id2)]) return;
+            // Nested or internally mutable graph nodes need the conservative path.
+            if (shape.s || shape.children) {
+
+                throw new Error('Nested animated groups require a private scene graph');
+            }
+            var copy=Object.assign(Object.create(Object.getPrototypeOf(shape)),shape);
+            copy.id=GetUID();
+            copy.transform=shape.transform.map(function(row) { return row.slice(); });
+            copy.parent=shape.parent===sceneState.o ? root : shape.parent;
+            root.s[index]=copy;
+        });
+        if (tracks.camera) {
+
+            state.c=new camera(sceneState.c.hsize,sceneState.c.vsize,sceneState.c.fov);
+            state.c.setCTransform(sceneState.c.transform.map(function(row) { return row.slice(); }));
+        }
+        return state;
+    }
+
     async function render_animation(options) {
 
-        if (!options.animator || typeof options.animator.at !== 'function')
-            throw new Error('Animation requires an AetherOre animator');
+        if (!options.animationModel &&
+            (!options.animator || typeof options.animator.at !== 'function'))
+            throw new Error('Animation requires an AetherOre model or animator');
         var config = render_options(options);
+        // A model can be rebound to a private graph; an already-bound animator
+        // cannot be safely redirected and remains a legacy compatibility path.
+        var privateScene=options.animationModel ? animation_scene(options.sceneState,options.animationModel) : options.sceneState;
+        var privateAnimator=options.animationModel ?
+            rtdt_aetherore.create_animator(options.animationModel,
+                animation_bindings(privateScene),{sceneState:privateScene}) : options.animator;
         return rtdt_animation_batch.run({
             sink:options.sink,startFrame:options.startFrame,
             endFrame:options.endFrame,fps:options.fps,
@@ -118,11 +191,11 @@ var rtdt_job = (function () {
             yield_control:options.yield_control,
             render_frame:function (index,time) {
 
-                options.animator.at(time);
+                privateAnimator.at(time);
                 if (options.on_pose) options.on_pose(index,time);
                 return render_still({
-                    sceneState:options.sceneState,
-                    camera:options.camera || options.sceneState.c,
+                    sceneState:privateScene,
+                    camera:options.animationModel ? privateScene.c : (options.camera || options.sceneState.c),
                     width:config.width,height:config.height,
                     quality:config.quality
                 });
@@ -132,7 +205,7 @@ var rtdt_job = (function () {
 
     return {create_session:create_session,render_still:render_still,
         render_animation:render_animation,animation_bindings:animation_bindings,
-        frame_time:frame_time,animation_fps:animation_fps,render_options:render_options,job_camera:job_camera};
+        frame_time:frame_time,animation_fps:animation_fps,render_options:render_options,job_camera:job_camera,clone_scene:clone_scene,animation_scene:animation_scene};
 }());
 if (typeof module !== 'undefined' && module.exports)
     module.exports = rtdt_job;

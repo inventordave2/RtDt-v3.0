@@ -483,6 +483,10 @@ var rtdt_aetherore = (function () {
                 Object.keys(result).forEach(function(id) {
 
                     objects[id].transform=result[id];
+                    if (typeof invalidate_world_transform_cache === 'function')
+                        invalidate_world_transform_cache(objects[id]);
+                    else if (typeof invalidate_shape_transform_cache === 'function')
+                        invalidate_shape_transform_cache(objects[id]);
                 });
                 if(cameraMatrix)sceneState.c.setCTransform(cameraMatrix);
                 return result;
@@ -494,6 +498,10 @@ var rtdt_aetherore = (function () {
                 Object.keys(originals).forEach(function (id) {
 
                     objects[id].transform = originals[id].map(function (row) { return row.slice(); });
+                    if (typeof invalidate_world_transform_cache === 'function')
+                        invalidate_world_transform_cache(objects[id]);
+                    else if (typeof invalidate_shape_transform_cache === 'function')
+                        invalidate_shape_transform_cache(objects[id]);
                 });
             }
         };

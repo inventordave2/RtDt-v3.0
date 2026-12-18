@@ -157,6 +157,56 @@ async function check_animation() {
     const png = files.get('frame-0002.png');
     assert.deepEqual(Array.from(png.subarray(0,8)),
         [137,80,78,71,13,10,26,10]);
+    const originalScene=setup_scene();
+    const originalTransform=JSON.stringify(originalScene.o.s[0].transform);
+    const motion={version:1,objects:[{id:'0',motion:{position:['t',0,0]}}]};
+    const captured=[];
+    await sandbox.rtdt_job.render_animation({
+        sceneState:originalScene,animationModel:motion,
+        width:8,height:8,quality:1,fps:24,startFrame:0,endFrame:1,
+        on_pose:function () {
+
+            captured.push(JSON.stringify(originalScene.o.s[0].transform));
+        },
+        sink:{add:async function () {},finish:async function () {return true;}}
+    });
+    assert.deepEqual(captured,[originalTransform,originalTransform],
+        'Animation must not mutate the caller-owned scene');
+    assert.equal(JSON.stringify(originalScene.o.s[0].transform),originalTransform);
+    // Populate all three transform caches, then verify pose invalidation.
+    const cacheScene=sandbox.rtdt_job.animation_scene(originalScene,motion);
+    const cacheShape=cacheScene.o.s[0];
+    const cacheAnimator=sandbox.rtdt_aetherore.create_animator(motion,
+        sandbox.rtdt_job.animation_bindings(cacheScene),{sceneState:cacheScene});
+    cacheAnimator.at(0);
+    sandbox.intersect(cacheShape,new sandbox.ray(sandbox.point(0,0,-5),
+        sandbox.vector(0,0,1)));
+    sandbox.world_to_object(cacheShape,sandbox.point(0,0,0));
+    sandbox.normal_to_world(cacheShape,sandbox.vector(0,1,0));
+    assert.ok(sandbox.ist[cacheShape.id]);
+    assert.ok(sandbox.wto_ic[cacheShape.id]);
+    assert.ok(sandbox.ntw_ic[cacheShape.id]);
+    cacheAnimator.at(1);
+    assert.equal(sandbox.ist[cacheShape.id],undefined);
+    assert.equal(sandbox.wto_ic[cacheShape.id],undefined);
+    assert.equal(sandbox.ntw_ic[cacheShape.id],undefined);
+    cacheAnimator.reset();
+    const light=sandbox.rtdt_job.animation_scene(originalScene,motion);
+    assert.notEqual(light.o.s[0],originalScene.o.s[0]);
+    assert.notEqual(light.o.s[0].id,originalScene.o.s[0].id);
+    assert.strictEqual(light.o.s[0].material,originalScene.o.s[0].material,
+        'Static material resources should be shared');
+    assert.strictEqual(light.o.s[0].parent,light.o,
+        'Animated shape parent must point to private root');
+    assert.notStrictEqual(light.o.s[0].transform,originalScene.o.s[0].transform);
+    const staticModel={version:1,objects:[]};
+    const staticScene=sandbox.rtdt_job.animation_scene(originalScene,staticModel);
+    assert.strictEqual(staticScene.o.s[0],originalScene.o.s[0],
+        'Unanimated geometry must not be cloned');
+    const independent=sandbox.rtdt_job.clone_scene(originalScene);
+    assert.notEqual(independent.o.s[0],originalScene.o.s[0]);
+    independent.o.s[0].transform[0][3]=123;
+    assert.equal(JSON.stringify(originalScene.o.s[0].transform),originalTransform);
     console.log('Shared AetherOre frame scheduling, PNG output and manifest passed');
 }
 
