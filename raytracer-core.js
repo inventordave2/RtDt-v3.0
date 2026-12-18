@@ -89,42 +89,45 @@ function doDivide() {
 	}
 }
 
-var g_c, g_w, g_r, g_x, g_y;
+// Compatibility rendering adapter. Each new request cancels the previous session.
 var g_pixels = [];
+var activeRenderSession = null;
+var to = null;
 
-function render(c, w, remaining) {
-	g_c = c;
-	g_w = w;
-	g_r = remaining;
-	g_x = 0;
-	g_y = 0;
-	console.time("render");
-	render2();
-}
+function render(c,w,remaining) {
 
-function render2() {
-	g_x = 0;
-	while(g_x != WIDTH) {
-		let r = g_c.ray_for_pixel(g_x, g_y);
-		let c = color_at(g_w, r, g_r);
-		
-		// Store pixel for later display or export
-		g_pixels.push(c);
-		
-		g_x++;
-	}
+    if (activeRenderSession)
+        activeRenderSession.cancel();
+    if (to !== null) {
 
-	g_x = 0;
-	g_y++;
-			
-	if (g_y === HEIGHT) {
-		clearTimeout(to);
-		console.log("COMPLETED RENDER.");
-		console.timeEnd("render");
-		return;
-	}
-	
-	to = setTimeout(render2, 0);
+        clearTimeout(to);
+        to = null;
+    }
+    g_pixels = [];
+    var sceneState = {c:c,o:{s:w.objects},l:w.light,background:w.background};
+    var session = rtdt_job.create_session({
+        sceneState:sceneState,camera:c,width:WIDTH,height:HEIGHT,
+        quality:remaining || 1
+    });
+    activeRenderSession = session;
+    console.time('render');
+
+    function advance() {
+
+        if (activeRenderSession !== session)
+            return;
+        var result = session.step(1);
+        if (result.done) {
+
+            g_pixels = session.pixels;
+            activeRenderSession = null;
+            to = null;
+            console.timeEnd('render');
+            return;
+        }
+        to = setTimeout(advance,0);
+    }
+    advance();
 }
 
 // Synchronous render (for Node.js CLI, no UI blocking needed)
@@ -194,13 +197,17 @@ function colorTo255(c) {
 
 /** Utility: Reset rendering state */
 function resetRenderingState() {
-	g_x = 0;
-	g_y = 0;
-	g_pixels = [];
-	RtDtState.scene.PPM = Object.create(null);
-	
-	if (typeof to !== 'undefined' && to) {
-		clearTimeout(to);
-		to = null;
-	}
+
+    if (activeRenderSession) {
+
+        activeRenderSession.cancel();
+        activeRenderSession = null;
+    }
+    g_pixels = [];
+    RtDtState.scene.PPM = Object.create(null);
+    if (to !== null) {
+
+        clearTimeout(to);
+        to = null;
+    }
 }

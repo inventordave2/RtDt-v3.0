@@ -1828,6 +1828,25 @@ var rtdt_ui_browser = (function () {
             bind(id,'change',update_sample_command);
         });
         update_sample_command();
+        // Changing a built-in selection should display the newly selected scene,
+        // not leave the previous canvas image on screen.
+        bind('sceneSelect','change',function () {
+
+            if (element('sceneSource').value !== 'built-in')
+                return;
+            if (running || export_active) {
+
+                status('mainStatus','Stop the current render before selecting a new scene.','error');
+                return;
+            }
+            Promise.resolve().then(load_scene).then(function (loaded) {
+
+                if (loaded) start_render();
+            }).catch(function (error) {
+
+                status('mainStatus',error.message,'error');
+            });
+        });
         bind('sceneSource', 'change', set_scene_source);
         bind('sceneLocalFolder','change',index_scene_folder);
         bind('packSource','change',set_pack_source);

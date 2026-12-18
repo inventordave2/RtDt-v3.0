@@ -436,6 +436,22 @@ async function main() {
         assert.match(await page.locator('#mainStatus').innerText(),/checkerboard fallback/);
         await page.unroute('**/img/earthmap1k.jpg');
 
+        // A new built-in selection must replace the old canvas without a manual Load click.
+        await page.selectOption('#sceneSelect','scene1');
+        await page.waitForFunction(function () {
+
+            return /Render complete/.test(document.querySelector('#renderStatus').textContent) &&
+                /scene1/.test(document.querySelector('#sceneStatus').textContent);
+        },null,{timeout:60000});
+        const selectedCanvas=await page.locator('#canvas').evaluate(function(canvas) {
+
+            const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+            return {width:canvas.width,height:canvas.height,nonBlack:Array.from(pixels).some(function(v,i) {
+                return i%4!==3 && v!==0;
+            })};
+        });
+        assert.ok(selectedCanvas.nonBlack,'Newly selected scene must draw pixels');
+
         assert.deepEqual(pageErrors,[],'Browser runtime errors: '+pageErrors.join('; '));
         await context.close();
         console.log('Chromium: scene + hosted/local RDT packs + AetherOre ZIP and cloud gate passed');

@@ -11,13 +11,30 @@ var rtdt_job = (function () {
         return {width:width,height:height,quality:quality};
     }
 
+    function job_camera(source,width,height) {
+
+        if (!source || typeof source.ray_for_pixel !== 'function')
+            throw new Error('Job requires a valid camera');
+        if (source.hsize === width && source.vsize === height)
+            return source;
+        if (!Number.isFinite(source.fov) || source.fov <= 0 ||
+            source.fov >= Math.PI || typeof camera !== 'function')
+            throw new Error('Camera dimensions differ from render job and cannot be synchronized');
+        // Recompute aspect, half extents and pixel size without mutating the scene.
+        var resized = new camera(width,height,source.fov);
+        if (!source.transform)
+            throw new Error('Camera transform is missing');
+        resized.setCTransform(source.transform);
+        return resized;
+    }
+
     function create_session(options) {
 
         var settings = render_options(options);
         var state = options.sceneState;
         if (!state || !state.c || !state.o)
             throw new Error('Job requires a loaded scene and camera');
-        var camera = options.camera || state.c;
+        var renderCamera = job_camera(options.camera || state.c,settings.width,settings.height);
         var renderWorld = rtdt_render_core.create_world(state);
         var pixels = new Array(settings.width*settings.height);
         var nextRow = 0;
@@ -28,7 +45,7 @@ var rtdt_job = (function () {
             if (stopped) throw new Error('Render session was cancelled');
             if (nextRow >= settings.height)
                 return {done:true,row:nextRow,pixels:pixels};
-            nextRow = rtdt_render_core.render_rows(renderWorld,camera,pixels,
+            nextRow = rtdt_render_core.render_rows(renderWorld,renderCamera,pixels,
                 settings.width,settings.height,settings.quality,nextRow,rowCount);
             if (options.on_progress)
                 options.on_progress(nextRow,settings.height,pixels);
@@ -115,7 +132,7 @@ var rtdt_job = (function () {
 
     return {create_session:create_session,render_still:render_still,
         render_animation:render_animation,animation_bindings:animation_bindings,
-        frame_time:frame_time,animation_fps:animation_fps,render_options:render_options};
+        frame_time:frame_time,animation_fps:animation_fps,render_options:render_options,job_camera:job_camera};
 }());
 if (typeof module !== 'undefined' && module.exports)
     module.exports = rtdt_job;
