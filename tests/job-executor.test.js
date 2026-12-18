@@ -157,6 +157,26 @@ async function check_animation() {
     const png = files.get('frame-0002.png');
     assert.deepEqual(Array.from(png.subarray(0,8)),
         [137,80,78,71,13,10,26,10]);
+    const originalScene=setup_scene();
+    const originalTransform=JSON.stringify(originalScene.o.s[0].transform);
+    const motion={version:1,objects:[{id:'0',motion:{position:['t',0,0]}}]};
+    const captured=[];
+    await sandbox.rtdt_job.render_animation({
+        sceneState:originalScene,animationModel:motion,
+        width:8,height:8,quality:1,fps:24,startFrame:0,endFrame:1,
+        on_pose:function () {
+
+            captured.push(JSON.stringify(originalScene.o.s[0].transform));
+        },
+        sink:{add:async function () {},finish:async function () {return true;}}
+    });
+    assert.deepEqual(captured,[originalTransform,originalTransform],
+        'Animation must not mutate the caller-owned scene');
+    assert.equal(JSON.stringify(originalScene.o.s[0].transform),originalTransform);
+    const independent=sandbox.rtdt_job.clone_scene(originalScene);
+    assert.notEqual(independent.o.s[0],originalScene.o.s[0]);
+    independent.o.s[0].transform[0][3]=123;
+    assert.equal(JSON.stringify(originalScene.o.s[0].transform),originalTransform);
     console.log('Shared AetherOre frame scheduling, PNG output and manifest passed');
 }
 
