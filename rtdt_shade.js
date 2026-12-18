@@ -53,31 +53,28 @@ function color_at(w, r, remaining)	{
 	return shade_hit(w, comps, h.object, remaining-1)
 }
 
-function is_shadowed(w, p)	{
-	
-	var v = subtract(w.light.position, p)
-	var dist = magnitude(v)
-	var dir  = normalize(v)
-	
-	var r = new ray(p, dir)
-	
-	var i = intersect_world(w, r)
-	// i contains [] of objects intersected with. If i.object.material.casts_shadow == false, remove entry from i
-	
-	for (var a = 0; a < i.length; a++)
-		if (!i[a].object.material.casts_shadow)	{
-			
-			i.splice(a, 1)
-			--a;
-		}
-	
-	var h = hit(i)
-	
-	if (h && (h.t < dist))
-		return true
-	
-	return false
+function is_shadowed(w, p) {
+
+    var v = subtract(w.light.position, p);
+    var dist = magnitude(v);
+    var dir = normalize(v);
+    var shadowRay = new ray(p, dir);
+
+    // Occlusion only needs one valid blocker before the light. Do not build,
+    // merge, sort or splice a world-wide intersection list.
+    for (var i = 0; i < w.objects.length; i++) {
+
+        var hits = intersect(w.objects[i], shadowRay);
+        for (var j = 0; j < hits.length; j++) {
+
+            var h = hits[j];
+            if (h.object.material.casts_shadow && h.t >= 0 && h.t < dist)
+                return true;
+        }
+    }
+    return false;
 }
+
 
 function reflected_color(w, comps, remaining)	{
 
